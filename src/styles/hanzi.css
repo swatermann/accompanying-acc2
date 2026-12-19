@@ -1,0 +1,87 @@
+body.hanzi-page {
+  background-color: #FBF7EE;
+  color: #292524;
+  font-family: 'Nunito', 'Noto Sans SC', system-ui, sans-serif;
+  overscroll-behavior-y: contain;
+}
+
+/* 标准米字格底纹 */
+.mizige-bg {
+  background-color: #FFFFFF;
+  background-image:
+    linear-gradient(to right, transparent calc(50% - 0.5px), rgba(220, 38, 38, 0.34) calc(50% - 0.5px), rgba(220, 38, 38, 0.34) calc(50% + 0.5px), transparent calc(50% + 0.5px)),
+    linear-gradient(to bottom, transparent calc(50% - 0.5px), rgba(220, 38, 38, 0.34) calc(50% - 0.5px), rgba(220, 38, 38, 0.34) calc(50% + 0.5px), transparent calc(50% + 0.5px)),
+    linear-gradient(45deg, transparent calc(50% - 0.5px), rgba(220, 38, 38, 0.25) calc(50% - 0.5px), rgba(220, 38, 38, 0.25) calc(50% + 0.5px), transparent calc(50% + 0.5px)),
+    linear-gradient(-45deg, transparent calc(50% - 0.5px), rgba(220, 38, 38, 0.25) calc(50% - 0.5px), rgba(220, 38, 38, 0.25) calc(50% + 0.5px), transparent calc(50% + 0.5px));
+}
+
+.mizige-box {
+  border: 2px solid #DC2626;
+  background-color: #FFFDF9;
+}
+
+.mizige-mini {
+  border: 1.5px solid #DC2626;
+}
+
+/* 打印专用：无缝紧挨连排米字格（共享边线，零间隙浪费） */
+.mizige-strip {
+  display: inline-flex;
+  border-top: 1.5px solid #DC2626;
+  border-left: 1.5px solid #DC2626;
+}
+
+.mizige-strip-cell {
+  border-right: 1.5px solid #DC2626;
+  border-bottom: 1.5px solid #DC2626;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+@keyframes stampDrop {
+  0% {
+    transform: scale(2.3) rotate(-18deg);
+    opacity: 0;
+  }
+  70% {
+    transform: scale(0.92) rotate(-11deg);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1) rotate(-12deg);
+    opacity: 1;
+  }
+}
+
+.stamp-badge {
+  animation: stampDrop 0.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@page {
+  size: A4 portrait;
+  margin: 9mm 10mm;
+}
+
+@media print {
+  html,
+  body {
+    background: #FFFFFF !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+  #print-sheet-container {
+    display: block !important;
+    width: 100% !important;
+    background: #FFFFFF !important;
+  }
+  .print-char-block {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+}

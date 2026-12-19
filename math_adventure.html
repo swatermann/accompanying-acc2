@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <link rel="manifest" href="/manifest.json" />
+    <title>数学探险岛 · 三语专注计时与自适应A4训练单</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@500;700;800&family=Noto+Sans+SC:wght@400;500;700;900&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+</head>
+<body class="eye-sepia bg-slate-100 text-slate-800 min-h-screen flex items-center justify-center p-0 sm:p-4 font-sans">
+
+    <div id="app-container" class="w-full sm:w-[440px] h-screen sm:h-[850px] bg-white sm:rounded-[2.5rem] sm:shadow-2xl sm:border-[8px] sm:border-slate-800 flex flex-col overflow-hidden relative">
+
+        <header id="app-header" class="bg-white px-3 pt-3.5 pb-2.5 border-b border-slate-100 flex items-center justify-between shrink-0 z-10 gap-1">
+            <div class="flex items-center gap-1.5 min-w-0">
+                <a href="/index.html" class="btn-soft-neutral w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center font-bold text-xs transition shrink-0" title="Startseite / 返回主页">
+                    <i class="fa-solid fa-house"></i>
+                </a>
+                <div class="min-w-0">
+                    <div class="flex items-center gap-1">
+                        <h1 id="ui-app-title" class="font-kid font-extrabold text-sm text-slate-800 leading-tight truncate">Mathe-Abenteuer</h1>
+                        <span id="sync-room-badge" class="hidden text-[9px] font-mono font-bold px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-700 shrink-0"></span>
+                    </div>
+                    <p id="header-target-subtitle" class="text-[10px] text-slate-400 truncate">MA-260101-01 · Ziel 20:00</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-1 shrink-0">
+                <button type="button" onclick="cycleUiLang()" class="btn-soft-neutral px-2 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-800 text-[11px] font-extrabold transition" title="Sprache / Language / 语言">
+                    <span id="ui-lang-badge">DE</span>
+                </button>
+                <button type="button" onclick="toggleSoundEffect()" class="btn-soft-neutral px-1.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 text-[11px] font-extrabold transition">
+                    <span id="ui-sound-icon">🔊</span>
+                </button>
+                <button type="button" onclick="cycleEyeMode()" class="btn-soft-neutral px-1.5 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 text-[11px] font-extrabold transition">
+                    <span id="ui-eye-icon">📜</span>
+                </button>
+                <button type="button" onclick="openImportModal()" class="px-2 py-1.5 rounded-xl bg-sky-600 text-white hover:bg-sky-700 transition text-xs font-bold flex items-center gap-1 shadow-xs">
+                    <i class="fa-solid fa-wand-magic-sparkles"></i>
+                    <span class="text-[11px]">AI</span>
+                </button>
+                <button type="button" onclick="openRankModal()" class="btn-soft-neutral px-2 py-1.5 rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 transition text-xs font-bold flex items-center gap-1" title="Rangliste / 荣誉榜">
+                    <i class="fa-solid fa-trophy"></i>
+                    <span id="header-stars-count" class="font-kid text-[11px]">0⭐</span>
+                </button>
+            </div>
+        </header>
+
+        <main class="flex-1 overflow-y-auto no-scrollbar p-4 relative">
+
+            <!-- ================= 页面 1：自适应练习单总览 + A4打印 + 专注计时入口 ================= -->
+            <section id="view-overview" class="space-y-3.5 pb-6">
+
+                <div class="lesson-banner-surface bg-sky-50/90 p-3 rounded-2xl border border-sky-200 space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <span id="ui-current-sheet-lbl" class="text-[11px] font-extrabold text-sky-800">Aktuelles Arbeitsblatt</span>
+                        <span id="sheet-target-badge" class="surface-card text-[10px] font-extrabold bg-white text-sky-700 px-2.5 py-0.5 rounded-full border border-sky-200">
+                            Ziel ~20 min
+                        </span>
+                    </div>
+
+                    <div class="surface-card flex items-center justify-between gap-2 bg-white p-2.5 rounded-xl border border-sky-200">
+                        <div onclick="openLibraryModal()" class="min-w-0 flex-1 cursor-pointer">
+                            <div class="flex items-center gap-1.5">
+                                <span id="current-sheet-code-pill" class="px-1.5 py-0.5 rounded bg-slate-900 text-white font-mono text-[9px] font-black shrink-0">MA-260101-01</span>
+                                <div id="current-sheet-title" class="font-kid font-extrabold text-slate-800 text-sm truncate">Klasse 4 · Kettenaufgaben &amp; Zeitspannen</div>
+                            </div>
+                            <div id="current-sheet-meta" class="text-[10px] text-slate-400 mt-0.5">12 Rechenaufgaben + 3 Sachaufgaben (15)</div>
+                        </div>
+                        <button type="button" id="ui-btn-switch-sheet" onclick="switchNextSheet()" class="px-2.5 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shrink-0 transition">
+                            Wechseln
+                        </button>
+                    </div>
+                    <div class="flex items-center justify-between px-0.5">
+                        <button type="button" onclick="openLibraryModal()" id="ui-open-sheets-archive-btn" class="text-[11px] font-extrabold text-sky-800 hover:underline flex items-center gap-1">
+                            <span>📂</span> <span id="ui-sheets-archive-count">Arbeitsblätter &amp; Druck-Archiv (1)</span>
+                        </button>
+                        <span id="current-sheet-printed-tag" class="hidden text-[10px] font-extrabold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full">🖨️ Gedruckt</span>
+                    </div>
+
+                    <div class="grid grid-cols-3 gap-1.5 text-center">
+                        <div class="surface-card bg-white/90 rounded-xl p-1.5 border border-sky-200/80">
+                            <div id="ui-stat-last-lbl" class="text-[9px] text-slate-400 font-bold">Letzte Zeit</div>
+                            <div id="dash-last-duration" class="font-mono font-extrabold text-xs text-slate-800 mt-0.5">--:--</div>
+                        </div>
+                        <div class="surface-card bg-white/90 rounded-xl p-1.5 border border-sky-200/80">
+                            <div id="ui-stat-pace-lbl" class="text-[9px] text-slate-400 font-bold">Tempo / Aufgabe</div>
+                            <div id="dash-pace-per-task" class="font-mono font-extrabold text-xs text-sky-700 mt-0.5">-- s</div>
+                        </div>
+                        <div class="surface-card bg-white/90 rounded-xl p-1.5 border border-sky-200/80">
+                            <div id="ui-stat-ai-lbl" class="text-[9px] text-slate-400 font-bold">AI-Anpassung</div>
+                            <div id="dash-ai-recommendation" class="font-extrabold text-[11px] text-emerald-600 mt-0.5 truncate">Standard</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="surface-card bg-white border border-slate-200 rounded-2xl p-3 space-y-2.5 shadow-xs">
+                    <div class="flex items-center justify-between px-0.5">
+                        <span id="ui-flow-title" class="text-xs font-extrabold text-slate-700">🚀 Trainingsablauf (Papier zuerst)</span>
+                        <span class="text-[10px] font-bold text-rose-600">DE + EN</span>
+                    </div>
+
+                    <button type="button" onclick="openPdfPreview()" class="w-full py-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-xs sm:text-sm shadow-md shadow-rose-500/15 transition flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-print"></i>
+                        <span id="ui-btn-print">1. A4-Rechenblatt drucken (PDF)</span>
+                    </button>
+
+                    <button type="button" onclick="startFocusTimerMode()" class="w-full py-3.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-xs sm:text-sm shadow-lg transition flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-stopwatch text-amber-400"></i>
+                        <span id="ui-btn-start-timer">2. Fokus-Timer starten (Auf Papier rechnen)</span>
+                    </button>
+
+                    <button type="button" onclick="enterCheckingStage(0)" class="btn-soft-neutral w-full py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 font-extrabold text-xs transition flex items-center justify-center gap-1.5">
+                        <i class="fa-solid fa-spell-check text-sky-600"></i>
+                        <span id="ui-btn-check">3. Rechenweg &amp; Ergebnis prüfen (0/15)</span>
+                    </button>
+                </div>
+
+                <div class="surface-card bg-white border border-slate-200 rounded-2xl p-3 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <button type="button" onclick="toggleVocabDrawer()" class="text-xs font-extrabold text-slate-700 flex items-center gap-1.5">
+                            <i class="fa-solid fa-language text-sky-600"></i>
+                            <span>Signalwörter (DE / EN)</span>
+                            <i id="vocab-chevron" class="fa-solid fa-chevron-down text-[10px] text-slate-400"></i>
+                        </button>
+                        <button type="button" onclick="speakVocabList()" class="btn-soft-neutral px-2 py-0.5 rounded-lg bg-slate-100 text-slate-600 text-[10px] font-bold flex items-center gap-1">
+                            <i class="fa-solid fa-volume-high text-sky-600"></i> DE Audio
+                        </button>
+                    </div>
+                    <div id="overview-vocab-list" class="grid grid-cols-1 gap-1.5"></div>
+                </div>
+
+                <div class="space-y-2">
+                    <div class="flex items-center justify-between px-1">
+                        <h3 id="ui-tasks-preview-title" class="text-xs font-bold text-slate-500">Aufgabenübersicht</h3>
+                        <span id="overview-stamped-progress" class="text-xs font-extrabold text-rose-600">0 / 15</span>
+                    </div>
+                    <div id="overview-tasks-list" class="space-y-1.5"></div>
+                </div>
+            </section>
+
+
+            <!-- ================= 页面 2：做完计时后的逐题自查核对 ================= -->
+            <section id="view-checking" class="hidden space-y-3 pb-8">
+                <div class="flex items-center justify-between gap-2">
+                    <button type="button" onclick="backToOverview()" class="btn-soft-neutral px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 text-xs font-bold flex items-center gap-1 transition">
+                        <i class="fa-solid fa-chevron-left"></i> <span id="ui-btn-back-overview">Zurück</span>
+                    </button>
+                    <div id="checking-dots-bar" class="flex items-center gap-1 overflow-x-auto no-scrollbar max-w-[205px] px-1"></div>
+                    <span id="checking-step-counter" class="text-xs font-extrabold text-sky-700 bg-sky-50 px-2.5 py-1 rounded-full border border-sky-200 shrink-0">
+                        1 / 15
+                    </span>
+                </div>
+
+                <div class="surface-card bg-white border-2 border-slate-200 rounded-3xl p-3.5 shadow-sm flex flex-col space-y-2.5 relative">
+                    <div class="flex items-center justify-between gap-2">
+                        <span id="cur-task-badge" class="px-2.5 py-1 rounded-lg bg-sky-50 border border-sky-200 text-sky-800 font-extrabold text-[11px]">
+                            Teil A · Kettenaufgabe
+                        </span>
+                        <div class="flex items-center gap-1.5">
+                            <span id="locked-time-pill" class="px-2 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 font-mono font-bold text-[11px]">
+                                ⏱️ 00:00
+                            </span>
+                            <button type="button" onclick="speakCurrentProblemDe()" class="btn-soft-neutral w-7 h-7 rounded-lg bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 flex items-center justify-center transition" title="Vorlesen (DE)">
+                                <i class="fa-solid fa-volume-high text-xs"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="surface-soft bg-slate-50 rounded-2xl p-2.5 border border-slate-200/80 space-y-1">
+                        <div id="cur-problem-de" class="font-kid font-extrabold text-sm sm:text-base text-slate-900 leading-snug">
+                            a) 18 · 1020 = _____
+                        </div>
+                        <div id="cur-problem-en" class="text-xs text-slate-500 italic leading-snug">
+                            Split 1020 into 1000 + 20.
+                        </div>
+                    </div>
+
+                    <div class="space-y-1">
+                        <div id="ui-chk-step1-lbl" class="text-[11px] font-extrabold text-slate-700">
+                            1. Rechenweg auf deinem Blatt wählen:
+                        </div>
+                        <div id="cur-step-options" class="space-y-1.5"></div>
+                    </div>
+
+                    <div class="space-y-1.5">
+                        <label id="ui-chk-step2-lbl" for="cur-answer-input" class="block text-[11px] font-extrabold text-slate-700">
+                            2. Endergebnis eingeben:
+                        </label>
+                        <div class="flex items-center gap-2">
+                            <input id="cur-answer-input" type="text" inputmode="none" readonly placeholder="..." class="flex-1 px-3 py-1.5 rounded-xl border-2 border-slate-300 font-mono font-extrabold text-base text-slate-900 bg-white focus:outline-none focus:border-sky-500" />
+                            <button type="button" id="btn-verify-answer" onclick="verifyCurrentTask()" class="px-4 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 text-white font-extrabold text-sm shadow-md active:scale-95 transition shrink-0">
+                                <span id="ui-btn-verify">Prüfen</span>
+                            </button>
+                        </div>
+                        <div id="numpad-container" class="grid grid-cols-4 gap-1.5 pt-0.5 select-none">
+                            <button type="button" onclick="appendMathKey('1')" class="numpad-btn btn-soft-neutral py-2 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 font-mono font-extrabold text-base text-slate-800 active:scale-95 transition">1</button>
+                            <button type="button" onclick="appendMathKey('2')" class="numpad-btn btn-soft-neutral py-2 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 font-mono font-extrabold text-base text-slate-800 active:scale-95 transition">2</button>
+                            <button type="button" onclick="appendMathKey('3')" class="numpad-btn btn-soft-neutral py-2 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 font-mono font-extrabold text-base text-slate-800 active:scale-95 transition">3</button>
+                            <button type="button" onclick="backspaceMathKey()" class="numpad-btn btn-soft-neutral py-2 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 font-bold text-sm text-amber-800 active:scale-95 transition" title="Löschen">⌫</button>
+
+                            <button type="button" onclick="appendMathKey('4')" class="numpad-btn btn-soft-neutral py-2 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 font-mono font-extrabold text-base text-slate-800 active:scale-95 transition">4</button>
+                            <button type="button" onclick="appendMathKey('5')" class="numpad-btn btn-soft-neutral py-2 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 font-mono font-extrabold text-base text-slate-800 active:scale-95 transition">5</button>
+                            <button type="button" onclick="appendMathKey('6')" class="numpad-btn btn-soft-neutral py-2 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 font-mono font-extrabold text-base text-slate-800 active:scale-95 transition">6</button>
+                            <button type="button" onclick="clearMathKey()" class="numpad-btn btn-soft-neutral py-2 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 font-bold text-sm text-rose-700 active:scale-95 transition" title="Leeren">C</button>
+
+                            <button type="button" onclick="appendMathKey('7')" class="numpad-btn btn-soft-neutral py-2 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 font-mono font-extrabold text-base text-slate-800 active:scale-95 transition">7</button>
+                            <button type="button" onclick="appendMathKey('8')" class="numpad-btn btn-soft-neutral py-2 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 font-mono font-extrabold text-base text-slate-800 active:scale-95 transition">8</button>
+                            <button type="button" onclick="appendMathKey('9')" class="numpad-btn btn-soft-neutral py-2 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 font-mono font-extrabold text-base text-slate-800 active:scale-95 transition">9</button>
+                            <button type="button" onclick="appendMathKey(':')" class="numpad-btn btn-soft-neutral py-2 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 font-mono font-extrabold text-base text-sky-800 active:scale-95 transition" title="Zeit Doppelpunkt">:</button>
+
+                            <button type="button" onclick="appendMathKey('0')" class="numpad-btn col-span-2 btn-soft-neutral py-2 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 font-mono font-extrabold text-base text-slate-800 active:scale-95 transition">0</button>
+                            <button type="button" onclick="appendMathKey(',')" class="numpad-btn btn-soft-neutral py-2 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 font-mono font-extrabold text-base text-sky-800 active:scale-95 transition" title="Komma">,</button>
+                            <button type="button" onclick="verifyCurrentTask()" class="numpad-btn py-2 rounded-xl bg-emerald-600/15 hover:bg-emerald-600/25 border border-emerald-400 font-extrabold text-sm text-emerald-700 active:scale-95 transition" title="Bestätigen">↵</button>
+                        </div>
+                    </div>
+
+                    <div id="check-status-banner" class="surface-soft w-full px-3 py-2 rounded-xl bg-amber-50 border border-amber-200 text-xs font-bold text-amber-900 flex items-center justify-between gap-2 transition-all">
+                        <div class="flex items-start gap-2 min-w-0">
+                            <span id="check-status-icon" class="text-sm shrink-0 mt-0.5">💡</span>
+                            <span id="check-instruction" class="leading-snug">Vergleiche mit deinem A4-Blatt!</span>
+                        </div>
+                        <span id="check-mistake-badge" class="px-2 py-0.5 rounded-md bg-white/95 text-rose-600 font-mono font-black text-[11px] shrink-0">0</span>
+                    </div>
+
+                    <div id="master-stamp-overlay" class="hidden absolute inset-0 z-30 bg-slate-950/75 backdrop-blur-xs flex flex-col items-center justify-center p-5 text-center space-y-4">
+                        <div class="animate-stamp px-6 py-3 rounded-2xl border-4 border-rose-500 bg-white text-rose-600 font-kid font-black shadow-2xl">
+                            <div class="text-2xl tracking-widest leading-tight">RICHTIG!</div>
+                            <div class="text-xs tracking-[0.25em] font-extrabold border-t border-rose-200 mt-1 pt-1">GENEHMIGT</div>
+                        </div>
+
+                        <div id="overlay-pass-tip" class="bg-white/95 text-slate-800 rounded-2xl px-3.5 py-2.5 text-xs font-bold leading-snug max-w-[92%] shadow-lg">
+                            Perfekt! 0 Fehler!
+                        </div>
+
+                        <div class="w-full max-w-[270px] space-y-2 pt-1">
+                            <button type="button" onclick="nextCheckingTask()" class="w-full py-3.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-kid font-black text-base shadow-xl active:scale-95 transition flex items-center justify-center gap-2">
+                                <span id="overlay-next-btn-label">Weiter ➔</span>
+                            </button>
+                            <div class="grid grid-cols-2 gap-2">
+                                <button type="button" onclick="backToOverview()" class="py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white font-bold text-xs transition">
+                                    <span id="overlay-back-btn-label">Übersicht</span>
+                                </button>
+                                <button type="button" onclick="redoCurrentTask()" class="py-2 rounded-xl bg-white/15 hover:bg-white/25 text-amber-200 font-bold text-xs transition">
+                                    <span id="overlay-redo-btn-label">Neu lösen</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3 pt-1">
+                    <button type="button" id="btn-prev-task" onclick="prevCheckingTask()" class="btn-soft-neutral py-3 rounded-2xl border-2 border-slate-200 bg-white text-slate-700 font-extrabold text-sm disabled:opacity-35 active:scale-95 transition flex items-center justify-center gap-1.5">
+                        <i class="fa-solid fa-backward-step"></i> <span id="ui-btn-prev">Zurück</span>
+                    </button>
+                    <button type="button" id="btn-next-task" onclick="nextCheckingTask()" class="py-3 rounded-2xl bg-sky-600 hover:bg-sky-700 text-white font-extrabold text-sm active:scale-95 transition flex items-center justify-center gap-1.5 shadow-md">
+                        <span id="btn-next-task-label">Weiter</span> <i class="fa-solid fa-forward-step"></i>
+                    </button>
+                </div>
+            </section>
+
+        </main>
+
+        <!-- ================= 全屏同步护眼主题无干扰专注计时层 ================= -->
+        <div id="focus-white-screen" class="hidden fixed inset-0 z-40 flex flex-col items-center justify-between p-6 sm:p-10 select-none transition-colors duration-300">
+            <div class="w-full max-w-md flex items-center justify-between text-xs font-semibold opacity-70">
+                <span id="focus-sheet-label" class="truncate max-w-[70%]">Klasse 4 · Kettenaufgaben</span>
+                <span id="focus-target-label">Ziel 20:00</span>
+            </div>
+
+            <div class="flex flex-col items-center justify-center space-y-6 my-auto">
+                <div class="relative w-64 h-64 sm:w-72 sm:h-72 flex items-center justify-center">
+                    <svg class="w-full h-full -rotate-90" viewBox="0 0 120 120">
+                        <circle cx="60" cy="60" r="54" fill="none" stroke="currentColor" stroke-opacity="0.14" stroke-width="4" />
+                        <circle id="focus-progress-ring" cx="60" cy="60" r="54" fill="none" stroke="#0284c7" stroke-width="4" stroke-linecap="round" stroke-dasharray="339.29" stroke-dashoffset="339.29" class="transition-all duration-1000" />
+                    </svg>
+                    <div class="absolute inset-0 flex flex-col items-center justify-center">
+                        <div id="focus-elapsed-clock" class="font-mono font-extrabold text-5xl sm:text-6xl tracking-tight">
+                            00:00
+                        </div>
+                        <div id="focus-sub-hint" class="text-xs font-medium mt-2">
+                            Auf A4-Papier rechnen...
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="w-full max-w-md space-y-3">
+                <button type="button" id="focus-finish-btn" onclick="finishFocusTimerAndCheck()" class="w-full py-4 rounded-2xl font-extrabold text-sm sm:text-base shadow-lg active:scale-98 transition flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-check-circle text-emerald-400"></i>
+                    <span id="ui-focus-done-btn">Fertig! Zeit stoppen &amp; prüfen</span>
+                </button>
+                <button type="button" onclick="cancelFocusTimer()" class="w-full py-2 text-xs font-semibold opacity-55 hover:opacity-100 transition">
+                    <span id="ui-focus-cancel-btn">Abbrechen</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- ================= 弹窗 1：完成计时与自查总结弹窗 ================= -->
+        <div id="submit-record-modal" class="hidden absolute inset-0 bg-slate-950/65 backdrop-blur-xs z-30 flex items-end sm:items-center justify-center p-0 sm:p-4">
+            <div class="modal-sheet bg-white w-full rounded-t-3xl sm:rounded-3xl p-5 max-h-[90%] flex flex-col shadow-2xl space-y-4 overflow-y-auto no-scrollbar">
+                <div class="flex items-center justify-between border-b border-slate-200/40 pb-3">
+                    <div class="flex items-center gap-2">
+                        <span class="w-9 h-9 rounded-xl bg-emerald-500/20 text-emerald-600 flex items-center justify-center text-lg">🏁</span>
+                        <div>
+                            <h3 id="ui-sum-title" class="font-kid font-extrabold text-base text-slate-800">Auswertung &amp; Zeitprotokoll</h3>
+                            <p id="ui-sum-sub" class="text-[11px] text-slate-400">Protokoll für Eltern-Check &amp; AI-Anpassung</p>
+                        </div>
+                    </div>
+                    <button type="button" onclick="closeModal('submit-record-modal')" class="btn-soft-neutral w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-3 gap-2 text-center">
+                    <div class="surface-soft bg-slate-50 rounded-2xl p-2.5 border border-slate-200">
+                        <div id="ui-sum-time-lbl" class="text-[10px] text-slate-400 font-bold">Gesamtzeit</div>
+                        <div id="summary-total-time" class="font-mono font-black text-base text-slate-900 mt-0.5">00:00</div>
+                    </div>
+                    <div class="surface-soft bg-slate-50 rounded-2xl p-2.5 border border-slate-200">
+                        <div id="ui-sum-acc-lbl" class="text-[10px] text-slate-400 font-bold">Genauigkeit</div>
+                        <div id="summary-accuracy" class="font-kid font-black text-base text-emerald-600 mt-0.5">100%</div>
+                    </div>
+                    <div class="surface-soft bg-slate-50 rounded-2xl p-2.5 border border-slate-200">
+                        <div id="ui-sum-next-lbl" class="text-[10px] text-slate-400 font-bold">Nächstes Blatt</div>
+                        <div id="summary-next-advice" class="font-extrabold text-xs text-sky-700 mt-1">Standard</div>
+                    </div>
+                </div>
+
+                <div id="review-tasks-summary" class="grid grid-cols-5 gap-1.5"></div>
+
+                <div id="summary-advice-box" class="surface-soft bg-sky-50/90 border border-sky-200 rounded-2xl p-3 text-xs text-slate-700 leading-relaxed"></div>
+
+                <div class="space-y-2">
+                    <button type="button" onclick="saveSessionRecord('checkin')" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 font-black text-sm shadow-lg transition flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-check-to-slot"></i>
+                        <span id="ui-sum-btn-checkin">Speichern &amp; zur Aufgaben-Check-in Liste</span>
+                    </button>
+                    <button type="button" onclick="saveSessionRecord('ai')" class="w-full py-3 rounded-2xl bg-sky-600 hover:bg-sky-700 text-white font-extrabold text-xs transition flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-wand-magic-sparkles"></i>
+                        <span id="ui-sum-btn-ai">Speichern &amp; AI-Prompt für nächstes Blatt</span>
+                    </button>
+                    <button type="button" onclick="saveSessionRecord('stay')" class="btn-soft-neutral w-full py-2.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition">
+                        <span id="ui-sum-btn-save">Nur speichern (Für Eltern-Bewertung)</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ================= 弹窗 2：学科独立双维度科学排行榜 & 历史自查档案 ================= -->
+        <div id="rank-modal" class="hidden absolute inset-0 bg-slate-950/65 backdrop-blur-xs z-30 flex items-end sm:items-center justify-center p-0 sm:p-4">
+            <div class="modal-sheet bg-white w-full rounded-t-3xl sm:rounded-3xl p-5 max-h-[90%] flex flex-col shadow-2xl space-y-3 overflow-y-auto no-scrollbar">
+                <div class="flex items-center justify-between border-b border-slate-200/40 pb-3">
+                    <div class="flex items-center gap-2">
+                        <span class="w-8 h-8 rounded-xl bg-indigo-500/20 text-indigo-600 flex items-center justify-center">
+                            <i class="fa-solid fa-trophy"></i>
+                        </span>
+                        <div>
+                            <h3 id="ui-rank-title" class="font-kid font-extrabold text-base text-slate-800">Rangliste &amp; Selbstcheck-Archiv</h3>
+                            <p id="ui-rank-sub" class="text-[11px] text-slate-400">Tempo × Genauigkeit · Privatsphäre geschützt</p>
+                        </div>
+                    </div>
+                    <button type="button" onclick="closeModal('rank-modal')" class="btn-soft-neutral w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+
+                <div class="surface-soft px-3 py-2 rounded-xl border border-slate-200/70 flex items-center justify-between text-[11px] gap-2">
+                    <span id="ui-math-rank-privacy" class="font-bold text-slate-600">🔒 Lokalmodus (Eltern-Zentrale steuert Cloud-Sync)</span>
+                    <a href="/parent.html" id="ui-rank-parent-link" class="text-sky-600 font-extrabold hover:underline shrink-0">Eltern ➔</a>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div class="bg-gradient-to-br from-amber-500 to-orange-600 text-white p-3 rounded-2xl shadow-sm">
+                        <div id="ui-rank-stars-lbl" class="text-[11px] opacity-90">Eltern-Sterne</div>
+                        <div id="rank-total-stars" class="font-kid font-black text-2xl mt-0.5">0 ⭐</div>
+                        <div id="rank-total-sheets" class="text-[10px] opacity-85 mt-0.5">0 Blätter abgeschlossen</div>
+                    </div>
+                    <div class="bg-gradient-to-br from-sky-600 to-indigo-700 text-white p-3 rounded-2xl shadow-sm">
+                        <div id="ui-rank-eff-lbl" class="text-[11px] opacity-90">Beste Effizienz</div>
+                        <div id="rank-best-score" class="font-kid font-black text-2xl mt-0.5">--</div>
+                        <div id="rank-best-time" class="text-[10px] opacity-85 mt-0.5">Bestzeit: --:--</div>
+                    </div>
+                </div>
+
+                <div class="surface-soft grid grid-cols-2 gap-1.5 p-1 bg-slate-100 rounded-xl border border-slate-200/60">
+                    <button type="button" id="math-rank-tab-stars" onclick="switchMathRankTab('stars')" class="py-1.5 rounded-lg text-xs font-extrabold bg-sky-600 text-white shadow-xs transition">
+                        ⭐ Eltern-Sterne
+                    </button>
+                    <button type="button" id="math-rank-tab-score" onclick="switchMathRankTab('score')" class="py-1.5 rounded-lg text-xs font-bold text-slate-500 transition">
+                        ⚡ Tempo-Effizienz
+                    </button>
+                </div>
+
+                <div class="space-y-1.5">
+                    <h4 id="ui-math-rank-list-lbl" class="text-xs font-bold text-slate-500 uppercase tracking-wider">Rangliste / Verlauf</h4>
+                    <div id="rank-logs-list" class="space-y-2 py-0.5"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ================= 弹窗 3：时间驱动 AI 自适应提示词 & JSON 导入 ================= -->
+        <div id="import-modal" class="hidden absolute inset-0 bg-slate-950/65 backdrop-blur-xs z-30 flex items-end sm:items-center justify-center p-0 sm:p-4">
+            <div class="modal-sheet bg-white w-full rounded-t-3xl sm:rounded-3xl p-5 max-h-[92%] flex flex-col shadow-2xl space-y-3 overflow-y-auto no-scrollbar">
+                <div class="flex items-center justify-between border-b border-slate-200/40 pb-3">
+                    <div>
+                        <h3 id="ui-ai-title" class="font-kid font-extrabold text-base text-slate-800">✨ AI-Aufgabengenerator (20-Min-Regelung)</h3>
+                        <p id="ui-ai-sub" class="text-[11px] text-slate-400">Passt Menge &amp; Schwierigkeit anhand der letzten Zeit an</p>
+                    </div>
+                    <button type="button" onclick="closeModal('import-modal')" class="btn-soft-neutral w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+
+                <div class="lesson-banner-surface bg-sky-50/90 border border-sky-200 rounded-2xl p-3 space-y-2 text-xs">
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label id="ui-ai-grade-lbl" class="block text-[10px] font-bold text-sky-800 mb-0.5">Klassenstufe</label>
+                            <select id="prompt-cfg-grade" onchange="updateDynamicPrompt()" class="w-full px-2 py-1.5 rounded-lg border border-sky-200 bg-white text-xs">
+                                <option value="Klasse 3 (Zahlenraum bis 10 000)">Klasse 3 (bis 10 000)</option>
+                                <option value="Klasse 4 (Zahlenraum bis 1 000 000)" selected>Klasse 4 (bis 1 000 000)</option>
+                                <option value="Klasse 5 (Brüche, Dezimalzahlen &amp; Terme)">Klasse 5 (Brüche &amp; Dezimal)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label id="ui-ai-mode-lbl" class="block text-[10px] font-bold text-sky-800 mb-0.5">Tempo-Steuerung</label>
+                            <select id="prompt-cfg-tempo" onchange="updateDynamicPrompt()" class="w-full px-2 py-1.5 rounded-lg border border-sky-200 bg-white text-xs">
+                                <option id="opt-tempo-auto" value="auto" selected>Auto (Zeitverlauf nutzen)</option>
+                                <option id="opt-tempo-harder" value="harder">Schnell → Mehr Aufgaben &amp; Niveau +</option>
+                                <option id="opt-tempo-steady" value="steady">Konstant → 15 Aufgaben (~20 Min.)</option>
+                                <option id="opt-tempo-lighter" value="lighter">Entlasten → 12 Aufgaben &amp; Grundlagen</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div>
+                        <label id="ui-ai-topic-lbl" class="block text-[10px] font-bold text-sky-800 mb-0.5">Schwerpunkt</label>
+                        <input id="prompt-cfg-topic" type="text" oninput="updateDynamicPrompt()" value="Halbschriftlich Rechnen, Klecksaufgaben &amp; Zeitspannen" class="w-full px-2.5 py-1.5 rounded-lg border border-sky-200 bg-white text-xs" />
+                    </div>
+                    <div class="flex items-center justify-between pt-1">
+                        <span class="text-[10px] font-bold text-sky-800">Prompt (DE + EN + ZH Hints):</span>
+                        <button type="button" onclick="copyDynamicPrompt()" id="ui-btn-copy-prompt" class="px-2.5 py-1 rounded-lg bg-sky-600 text-white font-bold text-[11px]">📋 Copy Prompt</button>
+                    </div>
+                    <textarea id="dynamic-prompt-output" rows="4" readonly class="w-full p-2 rounded-xl bg-white border border-sky-200 text-[10px] font-mono text-slate-700"></textarea>
+                </div>
+
+                <div class="space-y-1">
+                    <label id="ui-ai-paste-lbl" class="block text-xs font-bold text-slate-700">JSON einfügen:</label>
+                    <textarea id="json-paste-input" rows="4" placeholder='{"title":"...","signalWords":[...],"partA":[...],"partB":[...]}' class="w-full p-2.5 rounded-xl border border-slate-200 text-xs font-mono"></textarea>
+                </div>
+
+                <button type="button" onclick="importFromJsonText()" class="w-full py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-md">
+                    <span id="ui-ai-import-btn">Importieren &amp; A4-PDF erzeugen</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- ================= 弹窗 4：训练单书库与编号读档弹窗 ================= -->
+        <div id="library-modal" class="hidden absolute inset-0 bg-slate-950/65 backdrop-blur-xs z-30 flex items-end sm:items-center justify-center p-0 sm:p-4">
+            <div class="modal-sheet bg-white w-full rounded-t-3xl sm:rounded-3xl p-5 max-h-[84%] flex flex-col shadow-2xl space-y-3">
+                <div class="flex items-center justify-between border-b border-slate-200/40 pb-3 gap-2">
+                    <div class="min-w-0">
+                        <h3 id="ui-lib-title" class="font-kid font-extrabold text-base text-slate-800 truncate">📚 Arbeitsblätter &amp; Archiv</h3>
+                        <p id="ui-lib-sub" class="text-[11px] text-slate-400 truncate">Datum-Nummer · Laden, Wiederholen &amp; Löschen</p>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <button type="button" id="ui-lib-restore-btn" onclick="restoreDefaultSheets()" class="px-2 py-1 rounded-xl bg-slate-100 border border-slate-200 text-slate-700 text-xs font-bold hover:bg-slate-200 transition">
+                            ↺ Standard
+                        </button>
+                        <button type="button" id="ui-lib-dedup-btn" onclick="deduplicateWorksheets()" class="px-2 py-1 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-bold hover:bg-amber-100 transition">
+                            🧹 Bereinigen
+                        </button>
+                        <button type="button" id="ui-lib-sync-btn" onclick="manualSyncCloudSheets()" class="px-2 py-1 rounded-xl bg-sky-50 border border-sky-200 text-sky-700 text-xs font-bold hover:bg-sky-100 transition">
+                            🔄 Sync
+                        </button>
+                        <button type="button" onclick="closeModal('library-modal')" class="btn-soft-neutral w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center">
+                            <i class="fa-solid fa-xmark"></i>
+                        </button>
+                    </div>
+                </div>
+                <input id="library-search-input" type="text" oninput="renderLibraryList()" placeholder="Nummer (z. B. MA-261216-01) oder Titel suchen..." class="w-full px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs focus:outline-none focus:border-sky-500" />
+                <div id="library-list-container" class="flex-1 overflow-y-auto space-y-2 no-scrollbar"></div>
+            </div>
+        </div>
+
+        <div id="toast-message" class="hidden absolute bottom-20 left-1/2 -translate-x-1/2 bg-slate-900/95 border border-slate-700 text-slate-100 text-xs font-semibold px-4 py-2.5 rounded-full shadow-lg z-50 max-w-[92%] text-center">
+            Info
+        </div>
+
+    </div>
+
+    <!-- ================= A4 纸质练习单多页自适应预览与打印层 ================= -->
+    <div id="print-sheet-container" class="hidden fixed inset-0 bg-slate-900/80 backdrop-blur-xs z-50 overflow-y-auto p-3 sm:p-6">
+        <div class="w-full max-w-[794px] mx-auto space-y-4">
+            <div class="no-print bg-white rounded-2xl p-3.5 shadow-xl flex flex-wrap items-center justify-between gap-2.5 sticky top-2 z-20 border border-slate-200">
+                <div class="flex items-center gap-2">
+                    <span id="pdf-page-count-badge" class="text-xs font-extrabold text-slate-700">📄 A4 Worksheet (1 Page · DE + EN)</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="confirmMathPdfPrint()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs shadow-md flex items-center gap-1.5">
+                        <i class="fa-solid fa-print"></i> <span id="ui-pdf-print-btn">Print / Save PDF</span>
+                    </button>
+                    <button type="button" onclick="closePdfPreview()" id="ui-pdf-close-btn" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs">
+                        Close
+                    </button>
+                </div>
+            </div>
+
+            <div id="print-pages-wrapper" class="space-y-6"></div>
+        </div>
+    </div>
+
+    <script type="module" src="/src/pages/math/main.ts"></script>
+</body>
+</html>

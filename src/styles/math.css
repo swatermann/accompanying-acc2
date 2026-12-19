@@ -1,0 +1,354 @@
+@theme {
+  --font-sans: "Noto Sans SC", "Inter", system-ui, sans-serif;
+  --font-kid: "Nunito", "Noto Sans SC", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.de-math-grid {
+  background-color: #ffffff;
+  background-image:
+    linear-gradient(to right, rgba(59, 130, 246, 0.24) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(59, 130, 246, 0.24) 1px, transparent 1px);
+  background-size: 5mm 5mm;
+  background-position: -0.5px -0.5px;
+  border: 1px solid #93c5fd;
+}
+
+.klecks-box {
+  display: inline-block;
+  width: 1.05em;
+  height: 1.15em;
+  border: 1.6px solid currentColor;
+  border-radius: 3px;
+  vertical-align: -0.18em;
+  margin: 0 1.5px;
+  background-color: rgba(255, 255, 255, 0.85);
+  box-sizing: border-box;
+}
+
+body.eye-dark .klecks-box {
+  background-color: rgba(15, 23, 42, 0.65);
+}
+
+@keyframes stampSlam {
+  0% {
+    transform: scale(2.1) rotate(-14deg);
+    opacity: 0;
+  }
+  65% {
+    transform: scale(0.95) rotate(-4deg);
+    opacity: 1;
+  }
+  85% {
+    transform: scale(1.03) rotate(-6deg);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1) rotate(-5deg);
+    opacity: 1;
+  }
+}
+
+.animate-stamp {
+  animation: stampSlam 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes shakeWrong {
+  0%, 100% {
+    transform: translateX(0);
+  }
+  20%, 60% {
+    transform: translateX(-6px);
+  }
+  40%, 80% {
+    transform: translateX(6px);
+  }
+}
+
+.animate-shake {
+  animation: shakeWrong 0.36s ease-in-out;
+}
+
+/* ==================== 三态视力保护模式 ==================== */
+body.eye-sepia {
+  background-color: #e6dcc6 !important;
+  color: #3b3022 !important;
+}
+
+body.eye-sepia #app-container {
+  background-color: #f4ecda !important;
+  border-color: #5c4d3c !important;
+}
+
+body.eye-sepia #app-header,
+body.eye-sepia .surface-card,
+body.eye-sepia .modal-sheet {
+  background-color: #faf3e3 !important;
+  border-color: #dfd1b4 !important;
+  color: #3b3022 !important;
+}
+
+body.eye-sepia .surface-soft {
+  background-color: #ede2ca !important;
+  border-color: #d9c9a8 !important;
+  color: #4a3c2c !important;
+}
+
+body.eye-sepia .lesson-banner-surface {
+  background-color: #e2e8ed !important;
+  border-color: #b7c7d4 !important;
+}
+
+body.eye-sepia #focus-white-screen {
+  background-color: #f7f0df !important;
+  color: #2f261b !important;
+}
+
+body.eye-sepia #focus-elapsed-clock {
+  color: #261e14 !important;
+}
+
+body.eye-sepia #focus-sub-hint {
+  color: #695843 !important;
+}
+
+body.eye-sepia #focus-finish-btn {
+  background-color: #2f261b !important;
+  color: #faf3e3 !important;
+}
+
+body.eye-dark {
+  background-color: #0b0f19 !important;
+  color: #e2e8f0 !important;
+}
+
+body.eye-dark #app-container {
+  background-color: #111827 !important;
+  border-color: #283548 !important;
+}
+
+body.eye-dark #app-header,
+body.eye-dark .surface-card,
+body.eye-dark .modal-sheet {
+  background-color: #182234 !important;
+  border-color: #2c3c56 !important;
+  color: #f1f5f9 !important;
+}
+
+body.eye-dark .surface-soft {
+  background-color: #131c2c !important;
+  border-color: #2a3952 !important;
+  color: #e2e8f0 !important;
+}
+
+body.eye-dark .lesson-banner-surface {
+  background-color: #162436 !important;
+  border-color: #27445c !important;
+}
+
+body.eye-dark .btn-soft-neutral {
+  background-color: #223047 !important;
+  border-color: #364b6e !important;
+  color: #e2e8f0 !important;
+}
+
+body.eye-dark .card-passed-surface {
+  background-color: rgba(16, 185, 129, 0.16) !important;
+  border-color: rgba(52, 211, 153, 0.48) !important;
+}
+
+body.eye-dark .text-slate-900,
+body.eye-dark .text-slate-800,
+body.eye-dark .text-slate-700 {
+  color: #f1f5f9 !important;
+}
+
+body.eye-dark .text-slate-600,
+body.eye-dark .text-slate-500 {
+  color: #94a3b8 !important;
+}
+
+body.eye-dark input,
+body.eye-dark textarea,
+body.eye-dark select {
+  background-color: #131c2c !important;
+  color: #f1f5f9 !important;
+  border-color: #334563 !important;
+}
+
+body.eye-dark #focus-white-screen {
+  background-color: #0d1320 !important;
+  color: #f1f5f9 !important;
+}
+
+body.eye-dark #focus-elapsed-clock {
+  color: #f8fafc !important;
+}
+
+body.eye-dark #focus-sub-hint {
+  color: #94a3b8 !important;
+}
+
+body.eye-dark #focus-finish-btn {
+  background-color: #0ea5e9 !important;
+  color: #09111e !important;
+}
+
+.alert-wrong-banner {
+  background-color: #dc2626 !important;
+  border-color: #991b1b !important;
+  color: #ffffff !important;
+  box-shadow: 0 6px 16px rgba(220, 38, 38, 0.28);
+}
+
+.pdf-parta-grid {
+  display: grid;
+  grid-template-columns: repeat(1, minmax(0, 1fr));
+  gap: 6px 12px;
+}
+
+@media (min-width: 480px) {
+  .pdf-parta-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 700px) {
+  .pdf-parta-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.pdf-parta-item {
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: break-word;
+  word-break: break-word;
+  line-height: 1.35;
+}
+
+.pdf-parta-item.span-full {
+  grid-column: 1 / -1;
+}
+
+.pdf-parta-item.span-2 {
+  grid-column: span 2 / span 2;
+}
+
+@page {
+  size: A4 portrait;
+  margin: 10mm 12mm;
+}
+
+@media print {
+  html,
+  body,
+  body.eye-sepia,
+  body.eye-dark {
+    width: 100% !important;
+    min-height: 0 !important;
+    height: auto !important;
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+    color: #000000 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    display: block !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  #app-container,
+  #focus-white-screen,
+  .no-print {
+    display: none !important;
+  }
+
+  #print-sheet-container {
+    display: block !important;
+    position: static !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    background: #ffffff !important;
+    padding: 0 !important;
+    margin: 0 auto !important;
+    overflow: visible !important;
+  }
+
+  #print-sheet-container > div {
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  #print-pages-wrapper {
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    display: block !important;
+  }
+
+  .a4-page {
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+    min-height: 0 !important;
+    height: auto !important;
+    background: #ffffff !important;
+    box-shadow: none !important;
+    border: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    display: block !important;
+    break-after: page !important;
+    page-break-after: always !important;
+    overflow: visible !important;
+  }
+
+  .a4-page:last-child {
+    break-after: auto !important;
+    page-break-after: auto !important;
+  }
+
+  .pdf-parta-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 4px 10px !important;
+  }
+
+  .pdf-parta-item.span-full {
+    grid-column: 1 / -1 !important;
+  }
+
+  .pdf-parta-item.span-2 {
+    grid-column: span 2 / span 2 !important;
+  }
+
+  .de-math-grid {
+    background-color: #ffffff !important;
+    background-image:
+      linear-gradient(to right, rgba(59, 130, 246, 0.35) 0.25mm, transparent 0.25mm),
+      linear-gradient(to bottom, rgba(59, 130, 246, 0.35) 0.25mm, transparent 0.25mm) !important;
+    background-size: 5mm 5mm !important;
+    border: 0.35mm solid #60a5fa !important;
+  }
+
+  .klecks-box {
+    background-color: #ffffff !important;
+    border: 0.4mm solid #0f172a !important;
+  }
+
+  .pdf-block-avoid {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+}

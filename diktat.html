@@ -1,0 +1,764 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <link rel="manifest" href="/manifest.json">
+    <title>WortMeister · Deutsch Rechtschreibung &amp; Diktat</title>
+    <link href="https://fonts.googleapis.com/css2?family=Bad+Script&family=Inter:wght@400;500;600;700&family=Nunito:wght@600;700;800&family=Patrick+Hand&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="diktat-page bg-slate-100 text-slate-800 min-h-screen flex items-center justify-center p-0 sm:p-4 font-sans">
+
+    <!-- 手机/平板端主容器 -->
+    <div id="app-container" class="w-full sm:w-[430px] h-screen sm:h-[840px] bg-white sm:rounded-[2.5rem] sm:shadow-2xl sm:border-[8px] sm:border-slate-800 flex flex-col overflow-hidden relative">
+
+        <!-- 顶部导航栏 -->
+        <header id="app-header" class="bg-white px-3.5 pt-3.5 pb-2.5 border-b border-slate-100 flex items-center justify-between shrink-0 z-10 gap-1.5">
+            <div class="flex items-center gap-2 min-w-0">
+                <a href="/index.html" id="ui-home-title" class="btn-secondary w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 border border-transparent text-slate-700 flex items-center justify-center font-bold text-sm transition shrink-0" title="Startseite / 返回成长系统首页">
+                    <i class="fa-solid fa-house"></i>
+                </a>
+                <div class="min-w-0">
+                    <div class="flex items-center gap-1.5">
+                        <h1 class="font-kid font-extrabold text-sm text-slate-800 leading-tight truncate">WortMeister</h1>
+                        <span id="sync-room-badge" class="hidden text-[9px] font-mono font-bold px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-700 dark:text-emerald-300"></span>
+                    </div>
+                    <p id="ui-app-subtitle" class="text-[10px] text-slate-400 truncate">德语自助听写助手</p>
+                </div>
+            </div>
+
+            <!-- 快捷功能入口 -->
+            <div class="flex items-center gap-1 shrink-0">
+                <button type="button" onclick="cycleEyeMode()" id="btn-eye-mode" class="btn-accent-warm px-2 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200/70 text-amber-800 text-[11px] font-extrabold transition" title="Augenschutz / 护眼模式切换">
+                    <span id="ui-eye-icon">📜</span>
+                </button>
+                <button type="button" onclick="toggleUiLanguage()" class="btn-secondary px-2 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200/70 text-slate-700 text-[11px] font-extrabold transition" title="Deutsch / 中文">
+                    <span id="ui-lang-switch">DE</span>
+                </button>
+                <button type="button" onclick="openModal('import-modal')" class="btn-primary-soft px-2 py-1.5 rounded-xl bg-brand-600 text-white hover:bg-brand-700 transition text-xs font-bold flex items-center gap-1 shadow-xs">
+                    <i class="fa-solid fa-file-import"></i>
+                    <span id="ui-btn-import" class="text-[11px]">导入</span>
+                </button>
+                <button type="button" onclick="openPdfPreview()" class="btn-accent-rose px-2 py-1.5 rounded-xl bg-rose-50 text-rose-700 border border-rose-200/70 hover:bg-rose-100 transition text-xs font-bold flex items-center gap-1">
+                    <i class="fa-solid fa-file-pdf"></i>
+                    <span class="text-[11px]">PDF</span>
+                </button>
+                <button type="button" onclick="openModal('vocab-modal')" class="btn-accent-warm relative px-2 py-1.5 rounded-xl bg-amber-50 text-amber-800 border border-amber-200/70 hover:bg-amber-100 transition text-xs font-semibold flex items-center gap-1">
+                    <i class="fa-solid fa-book-bookmark"></i>
+                    <span id="vocab-count-badge" class="bg-amber-500 text-white text-[10px] px-1.5 rounded-full">3</span>
+                </button>
+                <button type="button" onclick="openRankModal()" class="btn-accent-indigo px-2 py-1.5 rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-200/70 hover:bg-indigo-100 transition text-xs font-semibold flex items-center gap-1" title="Deutsch Diktat Rangliste">
+                    <i class="fa-solid fa-trophy"></i>
+                    <span id="header-stars-count" class="font-kid font-bold">0⭐</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- 五步闭环进度指示器 -->
+        <div id="step-indicator" class="bg-slate-50 px-3 py-2 border-b border-slate-100 shrink-0 transition-all duration-300">
+            <div class="flex items-center justify-between text-[11px] font-medium text-slate-400">
+                <div id="step-badge-1" onclick="goToStep(1)" class="cursor-pointer flex flex-col items-center gap-0.5 text-brand-600 font-bold">
+                    <span class="w-5 h-5 rounded-full bg-brand-600 text-white flex items-center justify-center text-[10px]">1</span>
+                    <span id="ui-step-1">阅读</span>
+                </div>
+                <div class="h-[2px] w-3 bg-slate-300/60 mb-3"></div>
+                <div id="step-badge-2" onclick="goToStep(2)" class="cursor-pointer flex flex-col items-center gap-0.5">
+                    <span class="w-5 h-5 rounded-full bg-slate-200 text-slate-600 flex items-center justify-center text-[10px]">2</span>
+                    <span id="ui-step-2">抄写</span>
+                </div>
+                <div class="h-[2px] w-3 bg-slate-300/60 mb-3"></div>
+                <div id="step-badge-3" onclick="goToStep(3)" class="cursor-pointer flex flex-col items-center gap-0.5">
+                    <span class="w-5 h-5 rounded-full bg-slate-200 text-slate-600 flex items-center justify-center text-[10px]">3</span>
+                    <span id="ui-step-3">听写</span>
+                </div>
+                <div class="h-[2px] w-3 bg-slate-300/60 mb-3"></div>
+                <div id="step-badge-4" onclick="goToStep(4)" class="cursor-pointer flex flex-col items-center gap-0.5">
+                    <span class="w-5 h-5 rounded-full bg-slate-200 text-slate-600 flex items-center justify-center text-[10px]">4</span>
+                    <span id="ui-step-4">自查</span>
+                </div>
+                <div class="h-[2px] w-3 bg-slate-300/60 mb-3"></div>
+                <div id="step-badge-5" onclick="goToStep(5)" class="cursor-pointer flex flex-col items-center gap-0.5">
+                    <span class="w-5 h-5 rounded-full bg-slate-200 text-slate-600 flex items-center justify-center text-[10px]">5</span>
+                    <span id="ui-step-5">确认</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- 主内容滚动区 -->
+        <main id="main-content" class="flex-1 overflow-y-auto no-scrollbar p-4 relative">
+
+            <!-- ================= 阶段 1：通读与理解热身 ================= -->
+            <section id="view-step-1" class="space-y-4 pb-6">
+                <div class="bg-brand-50 p-3 rounded-2xl border border-brand-100 space-y-2">
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-1.5">
+                            <span id="ui-today-label" class="text-[11px] uppercase tracking-wider font-bold text-brand-600">当前练习短文</span>
+                            <button type="button" onclick="openModal('import-modal')" class="btn-secondary text-[10px] bg-white text-brand-600 border border-brand-200 px-2 py-0.5 rounded-md font-bold transition">
+                                <span id="ui-import-pill">+ 导入新短文</span>
+                            </button>
+                        </div>
+                        <div class="text-right shrink-0 flex items-center gap-1.5">
+                            <span id="ui-timer-label" class="text-[10px] text-slate-500">通读建议</span>
+                            <span id="read-timer" class="surface-soft font-kid font-extrabold text-brand-600 text-xs bg-white px-2 py-0.5 rounded-lg border border-brand-100">02:00</span>
+                        </div>
+                    </div>
+
+                    <div class="surface-card flex items-center justify-between gap-2 bg-white p-2.5 rounded-xl border border-brand-200/80 shadow-2xs">
+                        <div onclick="openLibraryModal()" class="min-w-0 flex-1 cursor-pointer">
+                            <div class="flex items-center gap-1.5">
+                                <span id="current-passage-code-pill" class="px-1.5 py-0.5 rounded bg-slate-900 text-white font-mono text-[9px] font-black shrink-0">DE-260101-01</span>
+                                <div id="current-passage-title-display" class="font-kid font-extrabold text-slate-800 text-sm truncate">1. TV-Tipp des Tages: APOLLO 13</div>
+                            </div>
+                            <div id="current-passage-meta" class="text-[10px] text-slate-400 mt-0.5">5 Sätze · Klicke zum Wechseln</div>
+                        </div>
+                        <button type="button" onclick="openLibraryModal()" class="btn-primary-soft px-2.5 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold shrink-0 flex items-center gap-1 transition">
+                            <i class="fa-solid fa-layer-group"></i>
+                            <span id="ui-library-btn">书库 (3)</span>
+                        </button>
+                    </div>
+                    <div class="flex items-center justify-between px-0.5">
+                        <button type="button" onclick="openLibraryModal()" id="ui-open-diktat-archive-btn" class="text-[11px] font-extrabold text-brand-700 hover:underline flex items-center gap-1">
+                            <span>📂</span> <span id="ui-diktat-archive-hint">练习册存档 · 按编号读档/回调/删除</span>
+                        </button>
+                        <span id="current-passage-printed-tag" class="hidden text-[10px] font-extrabold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full">🖨️ 已打印归档</span>
+                    </div>
+                </div>
+
+                <!-- 短文阅读卡片 -->
+                <div class="surface-card bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-3">
+                    <div class="flex items-center justify-between">
+                        <h2 id="ui-read-heading" class="text-sm font-bold text-slate-700 flex items-center gap-1.5">
+                            <i class="fa-solid fa-glasses text-brand-500"></i> 先通读全文，留意彩色标记
+                        </h2>
+                        <button type="button" onclick="toggleHighlightHelp()" id="ui-legend-btn" class="text-xs text-brand-600 hover:underline font-medium">
+                            标记说明?
+                        </button>
+                    </div>
+
+                    <div id="highlight-legend" class="surface-soft hidden bg-slate-50 p-2.5 rounded-xl text-xs space-y-1 text-slate-600 border border-slate-100">
+                        <div id="ui-legend-nomen" class="flex items-center gap-2"><span class="px-1.5 py-0.5 rounded bg-blue-100 text-blue-800 font-bold">蓝色</span> 名词首字母必须大写 (Nomen groß)</div>
+                        <div id="ui-legend-rule" class="flex items-center gap-2"><span class="px-1.5 py-0.5 rounded bg-rose-100 text-rose-800 font-bold">红色</span> 双写辅音 / 特殊拼写 (Doppel-Konsonanten / tz / ck)</div>
+                    </div>
+
+                    <p id="passage-text-display" class="font-kid text-lg leading-relaxed text-slate-800 tracking-wide"></p>
+
+                    <div class="pt-2 border-t border-slate-200/60 flex justify-between items-center">
+                        <span id="ui-tts-hint" class="text-xs text-slate-400">听一听标准德语发音</span>
+                        <button type="button" id="btn-read-full-passage" onclick="speakFullPassage()" class="btn-secondary text-xs bg-slate-100 hover:bg-slate-200 border border-slate-200/70 text-slate-700 px-3 py-1.5 rounded-xl font-semibold transition flex items-center gap-1.5">
+                            <i id="icon-read-full" class="fa-solid fa-volume-high text-brand-600"></i> <span id="ui-read-aloud">朗读试听</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 难点词音节拆分卡片 -->
+                <div class="space-y-2">
+                    <h3 id="ui-focus-heading" class="text-xs font-bold text-slate-500 uppercase tracking-wider px-1">重点易错词 · 音节与拼写策略</h3>
+                    <div id="focus-words-container" class="grid grid-cols-2 gap-2"></div>
+                </div>
+
+                <!-- 阅读理解小测验 -->
+                <div class="bg-amber-50/70 border border-amber-200/80 rounded-2xl p-4 space-y-2.5">
+                    <h3 id="ui-quiz-heading" class="text-sm font-bold text-amber-900 flex items-center gap-1.5">
+                        <i class="fa-solid fa-lightbulb text-amber-500"></i> 读懂了吗？答对这题继续
+                    </h3>
+                    <p id="quiz-question" class="text-sm font-medium text-slate-700"></p>
+                    <div id="quiz-options" class="space-y-2"></div>
+                    <p id="quiz-feedback" class="text-xs font-semibold hidden"></p>
+                </div>
+
+                <button type="button" onclick="goToStep(2)" class="btn-primary-soft w-full py-3.5 rounded-2xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm shadow-lg shadow-brand-500/20 transition flex items-center justify-center gap-2">
+                    <span id="ui-next-step2">读懂了，进入手写体抄写</span>
+                    <i class="fa-solid fa-arrow-right"></i>
+                </button>
+            </section>
+
+
+            <!-- ================= 阶段 2：德国手写体对照抄写 & A4 PDF生成 ================= -->
+            <section id="view-step-2" class="hidden space-y-4 pb-6">
+                <div class="bg-sky-50 border border-sky-200/80 rounded-2xl p-3.5 space-y-2.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <h2 id="ui-copy-heading" class="text-sm font-bold text-sky-950 flex items-center gap-1.5">
+                            <i class="fa-solid fa-pen-nib text-sky-600"></i> 德国小学手写体抄写
+                        </h2>
+                        <span id="ui-copy-badge" class="text-[10px] font-bold bg-sky-500/20 text-sky-800 dark:text-sky-200 px-2 py-0.5 rounded-full">Lineatur 3/4</span>
+                    </div>
+
+                    <div class="grid grid-cols-3 gap-1.5">
+                        <select id="handwriting-style-select" onchange="changeHandwritingStyle(this.value)" class="text-[11px] font-bold bg-white border border-sky-200 text-sky-900 rounded-xl px-2 py-1.5 focus:outline-none">
+                            <option value="cursiveDE">1. Schreibschrift (SAS/VA)</option>
+                            <option value="grund">2. Grundschrift</option>
+                            <option value="druck">3. Druckschrift</option>
+                        </select>
+                        <select id="lineatur-mode-select" onchange="changeLineaturMode(this.value)" class="text-[11px] font-bold bg-white border border-sky-200 text-sky-900 rounded-xl px-2 py-1.5 focus:outline-none">
+                            <option value="3">Lineatur 3 (四线三格)</option>
+                            <option value="4">Lineatur 4 (窄带过渡)</option>
+                        </select>
+                        <select id="trace-mode-select" onchange="changeTraceMode(this.value)" class="text-[11px] font-bold bg-white border border-sky-200 text-sky-900 rounded-xl px-2 py-1.5 focus:outline-none">
+                            <option id="opt-trace-gray" value="trace">浅灰描红体</option>
+                            <option id="opt-trace-solid" value="solid">实色对照体</option>
+                        </select>
+                    </div>
+
+                    <p id="ui-copy-desc" class="text-xs text-sky-800/90 leading-relaxed">
+                        每行范字紧跟一行空白格，长文完整不截断！点击下方可导出<strong>完整抄写 + 独立听写 A4 练习纸 PDF</strong>。
+                    </p>
+                    <button type="button" onclick="openPdfPreview()" class="btn-accent-rose w-full py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 border border-rose-500/40 text-white font-bold text-xs shadow-sm transition flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-file-pdf"></i>
+                        <span id="ui-pdf-btn">预览并导出配套 PDF 练习纸（含四线格）</span>
+                    </button>
+                </div>
+
+                <!-- 屏幕内实时预览 -->
+                <div class="surface-card bg-white border border-slate-200 rounded-2xl p-3.5 shadow-sm space-y-3">
+                    <div class="flex items-center justify-between border-b border-slate-200/60 pb-2">
+                        <span id="ui-preview-title" class="text-xs font-bold text-slate-600">按宽度自动折行预览</span>
+                        <span id="ui-preview-sub" class="text-[10px] text-slate-400">一行范字 · 紧跟一行空行</span>
+                    </div>
+                    <div id="handwriting-preview-list" class="space-y-3"></div>
+                </div>
+
+                <div class="flex gap-2.5">
+                    <button type="button" onclick="goToStep(1)" id="ui-back-1" class="btn-secondary px-4 py-3.5 rounded-2xl border border-slate-200 text-slate-600 font-bold text-xs transition">
+                        返回阅读
+                    </button>
+                    <button type="button" onclick="goToStep(3)" class="btn-primary-soft flex-1 py-3.5 rounded-2xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm shadow-lg shadow-brand-500/20 transition flex items-center justify-center gap-2">
+                        <span id="ui-next-step3">抄写完成，开始白屏听写</span>
+                        <i class="fa-solid fa-arrow-right"></i>
+                    </button>
+                </div>
+            </section>
+
+
+            <!-- ================= 阶段 3：沉浸专注听写 ================= -->
+            <section id="view-step-3" class="hidden h-full flex flex-col justify-between py-2">
+                <div class="flex items-center justify-between">
+                    <button type="button" onclick="goToStep(2)" class="btn-secondary text-xs text-slate-500 border border-slate-200/70 flex items-center gap-1 py-1.5 px-2.5 rounded-xl">
+                        <i class="fa-solid fa-chevron-left"></i> <span id="ui-back-2">返回抄写</span>
+                    </button>
+                    <div class="flex items-center gap-1.5">
+                        <button type="button" onclick="cycleEyeMode()" class="btn-accent-warm text-xs px-2.5 py-1.5 rounded-full border border-amber-200/70 text-amber-800 transition" title="Augenschutz / 切换护眼模式">
+                            <span id="ui-eye-icon-step3">📜</span>
+                        </button>
+                        <button type="button" id="challenge-timer-toggle" onclick="toggleDictationTimer()" class="btn-secondary text-xs px-2.5 py-1.5 rounded-full border border-slate-200 text-slate-600 flex items-center gap-1.5 transition">
+                            <i class="fa-solid fa-stopwatch"></i>
+                            <span id="dictation-timer-text">开启计时挑战</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 中央专注区 -->
+                <div class="flex-1 flex flex-col items-center justify-center text-center space-y-5 my-auto">
+                    <div class="space-y-1">
+                        <span id="sentence-counter" class="surface-soft inline-block px-3.5 py-1 rounded-full bg-slate-100 text-slate-700 font-kid font-extrabold text-xs border border-slate-200/60">
+                            第 1 句 / 共 5 句
+                        </span>
+                        <p id="ui-dictation-hint" class="text-xs text-slate-400">请在 A4 练习单第 2 部分“听写区”工整书写</p>
+                        <div id="chunk-status-pill" class="hidden inline-block px-3 py-0.5 rounded-full bg-amber-500/20 text-amber-700 dark:text-amber-300 text-[11px] font-bold"></div>
+                    </div>
+
+                    <div class="relative flex items-center justify-center">
+                        <div id="audio-ripple" class="hidden absolute w-32 h-32 rounded-full bg-brand-500/20 animate-pulse-ring"></div>
+                        <button type="button" id="btn-main-play" onclick="togglePlayPauseSentence()" class="relative w-28 h-28 rounded-full bg-brand-600 hover:bg-brand-700 active:scale-95 text-white shadow-xl shadow-brand-500/25 flex flex-col items-center justify-center transition">
+                            <i id="main-play-icon" class="fa-solid fa-volume-high text-3xl mb-1"></i>
+                            <span id="ui-play-btn-label" class="text-xs font-extrabold tracking-wide">点击朗读</span>
+                        </button>
+                    </div>
+
+                    <button type="button" onclick="restartCurrentSentence()" class="text-xs text-brand-500 hover:underline font-bold flex items-center gap-1">
+                        <i class="fa-solid fa-rotate-right"></i> <span id="ui-replay-label">从头重听本句</span>
+                    </button>
+
+                    <div class="surface-soft flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200/60">
+                        <button type="button" id="speed-normal" onclick="setSpeechRate(0.9)" class="px-4 py-2 rounded-lg text-xs font-bold bg-brand-600 text-white shadow-xs transition">
+                            正常语速
+                        </button>
+                        <button type="button" id="speed-slow" onclick="setSpeechRate(0.6)" class="px-4 py-2 rounded-lg text-xs font-semibold text-slate-500 transition">
+                            慢速清晰
+                        </button>
+                    </div>
+
+                    <div class="flex items-center justify-center gap-2 flex-wrap px-2">
+                        <button type="button" id="btn-punct-toggle" onclick="togglePunctMode()" class="px-3 py-1.5 rounded-xl border border-emerald-500/60 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-xs font-extrabold flex items-center gap-1.5 transition">
+                            <i class="fa-solid fa-quote-right"></i>
+                            <span id="ui-punct-label">读出标点：开</span>
+                        </button>
+                        <button type="button" id="btn-chunk-toggle" onclick="toggleChunkMode()" class="btn-secondary px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-slate-600 text-xs font-bold flex items-center gap-1.5 transition">
+                            <i class="fa-solid fa-scissors"></i>
+                            <span id="ui-chunk-label">长句意群断句：关</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="space-y-3 pt-4">
+                    <div class="grid grid-cols-2 gap-3">
+                        <button type="button" id="btn-prev-sentence" onclick="prevSentence()" disabled class="btn-secondary py-4 rounded-2xl border-2 border-slate-200 text-slate-700 font-extrabold text-base disabled:opacity-35 active:scale-95 transition flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-backward-step"></i> <span id="ui-prev-sent">上一句</span>
+                        </button>
+                        <button type="button" id="btn-next-sentence" onclick="nextSentence()" class="btn-primary-soft py-4 rounded-2xl bg-brand-600 hover:bg-brand-700 text-white font-extrabold text-base active:scale-95 transition flex items-center justify-center gap-2 shadow-md">
+                            <span id="ui-next-sent">下一句</span> <i class="fa-solid fa-forward-step"></i>
+                        </button>
+                    </div>
+                    <button type="button" id="btn-finish-dictation" onclick="goToStep(4)" class="hidden w-full py-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-base shadow-lg transition flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-check-double"></i> <span id="ui-finish-dict">全部写完了，进入自查</span>
+                    </button>
+                </div>
+            </section>
+
+
+            <!-- ================= 阶段 4：引导式分句自查 ================= -->
+            <section id="view-step-4" class="hidden space-y-5 pb-6">
+                <div class="bg-indigo-50 border border-indigo-100 rounded-2xl p-4 space-y-1">
+                    <h2 id="ui-check-heading" class="font-kid font-extrabold text-base text-indigo-950 flex items-center gap-2">
+                        <i class="fa-solid fa-magnifying-glass text-indigo-600"></i> 拼写小侦探 · 分句自查
+                    </h2>
+                    <p id="ui-check-desc" class="text-xs text-indigo-800/80 leading-relaxed">不要只扫一眼！请逐句对照屏幕和练习纸，用彩笔订正发现的错误。</p>
+                </div>
+
+                <div class="surface-card bg-white border-2 border-slate-200 rounded-2xl p-4 shadow-sm space-y-4">
+                    <div class="flex items-center justify-between">
+                        <span id="check-sentence-label" class="text-xs font-bold text-brand-600 bg-brand-50 px-3 py-1.5 rounded-xl">核对第 1 句 / 共 5 句</span>
+                        <button type="button" onclick="speakCheckSentence()" class="btn-secondary px-3 py-1.5 rounded-xl bg-slate-100 border border-slate-200/70 text-slate-700 text-xs font-bold flex items-center gap-1">
+                            <i class="fa-solid fa-volume-high text-brand-600"></i> <span id="ui-check-listen">听本句</span>
+                        </button>
+                    </div>
+                    <div id="check-sentence-text" class="font-kid text-xl font-bold text-slate-800 leading-relaxed py-2 px-1"></div>
+
+                    <div class="grid grid-cols-2 gap-2.5 pt-1">
+                        <button type="button" id="btn-check-prev" onclick="prevCheckSentence()" class="btn-secondary py-3 rounded-xl border-2 border-slate-200 text-slate-700 font-extrabold text-sm disabled:opacity-35 active:scale-95 transition flex items-center justify-center gap-1.5">
+                            <i class="fa-solid fa-chevron-left"></i> <span id="ui-check-prev-lbl">上一句</span>
+                        </button>
+                        <button type="button" id="btn-check-next" onclick="nextCheckSentence()" class="btn-primary-soft py-3 rounded-xl bg-indigo-600 text-white font-extrabold text-sm disabled:opacity-35 active:scale-95 transition flex items-center justify-center gap-1.5">
+                            <span id="ui-check-next-lbl">下一句</span> <i class="fa-solid fa-chevron-right"></i>
+                        </button>
+                    </div>
+
+                    <div class="pt-3 border-t border-slate-200/60">
+                        <div id="ui-add-vocab-hint" class="text-[11px] font-semibold text-slate-400 mb-2">哪几个词写错了？点击收录进生词本（自动永久保存）：</div>
+                        <div id="check-sentence-words" class="flex flex-wrap gap-1.5"></div>
+                    </div>
+                </div>
+
+                <!-- 侦探自查三步任务清单 -->
+                <div class="surface-soft bg-slate-50 border border-slate-200/80 rounded-2xl p-4 space-y-2.5">
+                    <h3 id="ui-checklist-title" class="text-xs font-bold text-slate-600 uppercase tracking-wider">自查三步任务（完成请打勾）</h3>
+                    <label class="surface-card flex items-center gap-3 p-2.5 bg-white rounded-xl border border-slate-200/70 cursor-pointer transition">
+                        <input type="checkbox" onchange="updateSelfCheckProgress()" class="self-check-box w-4 h-4 accent-brand-600 rounded">
+                        <span id="ui-chk-1" class="text-xs font-medium text-slate-700">1. 检查所有<strong>名词 (Nomen)</strong> 首字母都大写了吗？</span>
+                    </label>
+                    <label class="surface-card flex items-center gap-3 p-2.5 bg-white rounded-xl border border-slate-200/70 cursor-pointer transition">
+                        <input type="checkbox" onchange="updateSelfCheckProgress()" class="self-check-box w-4 h-4 accent-brand-600 rounded">
+                        <span id="ui-chk-2" class="text-xs font-medium text-slate-700">2. 检查<strong>双写辅音</strong> (如 <code class="text-rose-600 font-bold">tt, ll, mm</code>) 没漏写吧？</span>
+                    </label>
+                    <label class="surface-card flex items-center gap-3 p-2.5 bg-white rounded-xl border border-slate-200/70 cursor-pointer transition">
+                        <input type="checkbox" onchange="updateSelfCheckProgress()" class="self-check-box w-4 h-4 accent-brand-600 rounded">
+                        <span id="ui-chk-3" class="text-xs font-medium text-slate-700">3. 句首大写和句末<strong>标点符号</strong> (. ! ?) 齐全吗？</span>
+                    </label>
+                </div>
+
+                <div class="flex gap-2.5">
+                    <button type="button" onclick="goToStep(3)" id="ui-back-3" class="btn-secondary px-4 py-3.5 rounded-2xl border border-slate-200 text-slate-600 font-bold text-xs transition">
+                        返回听写
+                    </button>
+                    <button type="button" onclick="goToStep(5)" class="btn-primary-soft flex-1 py-3.5 rounded-2xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm shadow-lg shadow-brand-500/20 transition flex items-center justify-center gap-2">
+                        <span id="ui-next-step5">自查完成，保存学习记录</span>
+                        <i class="fa-solid fa-clipboard-check"></i>
+                    </button>
+                </div>
+            </section>
+
+
+            <!-- ================= 阶段 5：归档听写学习记录 & 提醒去打卡喊家长 ================= -->
+            <section id="view-step-5" class="hidden space-y-5 pb-6">
+                <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 text-center space-y-1.5">
+                    <div class="w-12 h-12 rounded-full bg-emerald-500/20 text-emerald-600 dark:text-emerald-300 flex items-center justify-center mx-auto text-xl mb-1">
+                        <i class="fa-solid fa-hands-clapping"></i>
+                    </div>
+                    <h2 id="ui-done-heading" class="font-kid font-extrabold text-base text-emerald-950">太棒了！完成了五步听写练习</h2>
+                    <p id="ui-done-desc" class="text-xs text-emerald-800">请记得去「每日冒险任务」打卡，并喊爸爸妈妈批改练习纸哦！</p>
+                </div>
+
+                <div class="surface-card bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-4">
+                    <div class="flex items-center justify-between">
+                        <h3 id="ui-parent-check-title" class="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+                            <i class="fa-solid fa-clipboard-check text-brand-600"></i> 本次听写学习小结
+                        </h3>
+                        <span id="final-time-badge" class="surface-soft text-xs font-semibold text-slate-500 bg-slate-100 px-2.5 py-1 rounded-full">
+                            自主节奏练习
+                        </span>
+                    </div>
+
+                    <div id="final-metrics-summary" class="grid grid-cols-3 gap-2 text-center"></div>
+
+                    <div class="surface-soft bg-slate-50 p-3 rounded-xl border border-slate-200/60">
+                        <div id="ui-orig-ref-label" class="text-[11px] font-bold text-slate-400 mb-1">标准原文参考：</div>
+                        <p id="parent-full-text" class="font-kid text-sm text-slate-700 leading-relaxed"></p>
+                    </div>
+
+                    <div class="space-y-2">
+                        <label id="ui-parent-add-label" class="block text-xs font-bold text-slate-700">补充漏掉的错词（自动存入生词本）：</label>
+                        <div class="flex gap-2">
+                            <input id="parent-missed-word" type="text" placeholder="输入写错的德语单词..." class="flex-1 px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-brand-500">
+                            <button type="button" onclick="addCustomVocab()" id="ui-btn-add-word" class="px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs transition shrink-0">
+                                + 加入
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="bg-amber-50/80 border border-amber-200 rounded-2xl p-3.5 space-y-2 text-xs text-amber-950">
+                        <div id="ui-remind-title" class="font-extrabold flex items-center gap-1.5">
+                            <i class="fa-solid fa-bell text-amber-600"></i> 下一步行动提醒：
+                        </div>
+                        <p id="ui-remind-body" class="leading-relaxed text-amber-900/90">
+                            1. 点击下方保存本次听写记录（家长稍后可在「家长管理台」查看完成度并补打星级评分）；<br>
+                            2. 前往<strong>「每日冒险任务」</strong>提交听写打卡，并请爸爸妈妈核对纸质练习单！
+                        </p>
+                    </div>
+                </div>
+
+                <div class="space-y-2.5">
+                    <button type="button" onclick="completeSession(true)" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 hover:brightness-105 text-slate-950 font-black text-sm shadow-lg transition flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-check-to-slot"></i> <span id="ui-save-and-checkin">保存记录并前往任务列表打卡</span>
+                    </button>
+                    <div class="flex gap-2.5">
+                        <button type="button" onclick="goToStep(4)" id="ui-back-4" class="btn-secondary px-4 py-3 rounded-2xl border border-slate-200 text-slate-600 font-bold text-xs transition">
+                            返回自查
+                        </button>
+                        <button type="button" onclick="completeSession(false)" class="btn-primary-soft flex-1 py-3 rounded-2xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs shadow transition flex items-center justify-center gap-1.5">
+                            <i class="fa-solid fa-cloud-arrow-up"></i> <span id="ui-confirm-reward">仅保存学习记录并返回</span>
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+
+        <!-- ================= 弹窗 0：短文书库与编号读档弹窗 ================= -->
+        <div id="library-modal" class="hidden absolute inset-0 bg-slate-950/60 backdrop-blur-xs z-30 flex items-end sm:items-center justify-center p-0 sm:p-4">
+            <div class="modal-sheet bg-white w-full rounded-t-3xl sm:rounded-3xl p-5 max-h-[85%] flex flex-col shadow-2xl border border-slate-200/40">
+                <div class="flex items-center justify-between pb-3 border-b border-slate-200/50 gap-2">
+                    <div>
+                        <h3 id="ui-lib-modal-title" class="font-kid font-extrabold text-base text-slate-800">📚 练习短文书库与编号读档</h3>
+                        <p id="ui-lib-modal-sub" class="text-[11px] text-slate-400">支持按编号/关键词读档、回调及删除任意篇目</p>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <button type="button" id="ui-restore-defaults-btn" onclick="restoreDefaultPassages()" class="btn-secondary px-2.5 py-1.5 rounded-xl bg-slate-100 text-slate-700 text-[11px] font-bold flex items-center gap-1" title="恢复内置短文">
+                            <i class="fa-solid fa-rotate-left"></i>
+                            <span id="ui-restore-btn-txt">恢复内置</span>
+                        </button>
+                        <button type="button" onclick="forceManualCloudSync()" class="btn-primary-soft px-2.5 py-1.5 rounded-xl bg-brand-600 text-white text-[11px] font-bold flex items-center gap-1">
+                            <i class="fa-solid fa-cloud-arrow-up"></i>
+                            <span id="ui-force-sync-btn">同步云端</span>
+                        </button>
+                        <button type="button" onclick="closeModal('library-modal')" class="btn-secondary w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center">
+                            <i class="fa-solid fa-xmark"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="pt-3 pb-2">
+                    <input id="library-search-input" type="text" oninput="renderLibraryList()" placeholder="搜索编号 (如 DE-261216-01) 或篇目标题..." class="w-full px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs focus:outline-none focus:border-brand-500">
+                </div>
+
+                <div id="library-list-container" class="flex-1 overflow-y-auto py-2 space-y-2 no-scrollbar"></div>
+            </div>
+        </div>
+
+        <!-- ================= 弹窗 1：智能生词本 / 字典 ================= -->
+        <div id="vocab-modal" class="hidden absolute inset-0 bg-slate-950/60 backdrop-blur-xs z-30 flex items-end sm:items-center justify-center p-0 sm:p-4">
+            <div class="modal-sheet bg-white w-full rounded-t-3xl sm:rounded-3xl p-5 max-h-[85%] flex flex-col shadow-2xl border border-slate-200/40">
+                <div class="flex items-center justify-between pb-3 border-b border-slate-200/50">
+                    <div class="flex items-center gap-2">
+                        <span class="w-8 h-8 rounded-xl bg-amber-500/20 text-amber-600 dark:text-amber-300 flex items-center justify-center">
+                            <i class="fa-solid fa-book-bookmark"></i>
+                        </span>
+                        <div>
+                            <h3 id="ui-vocab-title" class="font-kid font-extrabold text-base text-slate-800">我的易错生词本</h3>
+                            <p id="ui-vocab-sub" class="text-[11px] text-slate-400">按音节记忆，攻克拼写难点（永久同步）</p>
+                        </div>
+                    </div>
+                    <button type="button" onclick="closeModal('vocab-modal')" class="btn-secondary w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+                <div id="vocab-list-container" class="flex-1 overflow-y-auto py-3 space-y-2.5 no-scrollbar"></div>
+            </div>
+        </div>
+
+        <!-- ================= 弹窗 2：学科独立双维度科学排行榜 ================= -->
+        <div id="rank-modal" class="hidden absolute inset-0 bg-slate-950/60 backdrop-blur-xs z-30 flex items-end sm:items-center justify-center p-0 sm:p-4">
+            <div class="modal-sheet bg-white w-full rounded-t-3xl sm:rounded-3xl p-5 max-h-[90%] flex flex-col shadow-2xl border border-slate-200/40">
+                <div class="flex items-center justify-between pb-3 border-b border-slate-200/50">
+                    <div class="flex items-center gap-2">
+                        <span class="w-8 h-8 rounded-xl bg-indigo-500/20 text-indigo-600 dark:text-indigo-300 flex items-center justify-center">
+                            <i class="fa-solid fa-trophy"></i>
+                        </span>
+                        <div>
+                            <h3 id="ui-rank-title" class="font-kid font-extrabold text-base text-slate-800">德语听写专项荣誉榜</h3>
+                            <p id="ui-rank-sub" class="text-[11px] text-slate-400">篇幅与难度科学加权 · 与日常金币完全分离</p>
+                        </div>
+                    </div>
+                    <button type="button" onclick="closeModal('rank-modal')" class="btn-secondary w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+
+                <div class="py-3.5 space-y-3 overflow-y-auto no-scrollbar">
+                    <div id="rank-privacy-banner" class="surface-soft px-3 py-2 rounded-xl border border-slate-200/70 flex items-center justify-between text-[11px]">
+                        <span id="ui-rank-privacy-text" class="font-bold text-slate-600">🔒 当前为本机私密模式（家长后台可开启云端排行）</span>
+                        <a href="/parent.html" id="ui-rank-parent-link" class="text-brand-600 font-extrabold hover:underline shrink-0">设置 ➔</a>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div class="bg-gradient-to-br from-amber-500 to-orange-600 text-white p-3.5 rounded-2xl shadow-sm">
+                            <div id="ui-rank-pts-lbl" class="text-xs opacity-90">家长评星总计</div>
+                            <div id="modal-total-stars" class="font-kid font-extrabold text-2xl mt-0.5">0 ⭐</div>
+                            <div id="modal-completed-count" class="text-[10px] opacity-85 mt-0.5">累计完成 0 篇</div>
+                        </div>
+                        <div class="bg-gradient-to-br from-indigo-600 to-brand-700 text-white p-3.5 rounded-2xl shadow-sm">
+                            <div id="ui-rank-time-lbl" class="text-xs opacity-90">最佳竞赛效能分</div>
+                            <div id="modal-best-score" class="font-kid font-extrabold text-2xl mt-0.5">--</div>
+                            <div id="modal-best-speed-detail" class="text-[10px] opacity-85 mt-0.5">难度×词速加权评估</div>
+                        </div>
+                    </div>
+
+                    <div class="surface-soft px-3 py-2 rounded-xl border border-slate-200/60 text-[10px] text-slate-500 leading-relaxed" id="ui-formula-note">
+                        📐 <strong>科学加权公式：</strong>竞赛效能分 = 有效词速(词/分) × 文章难度系数(1.0~1.5x) × 篇幅耐力系数，挑战长难文更有优势！
+                    </div>
+
+                    <div class="surface-soft grid grid-cols-2 gap-1.5 p-1 bg-slate-100 rounded-xl border border-slate-200/60">
+                        <button type="button" id="rank-tab-stars" onclick="switchRankDimension('stars')" class="py-1.5 rounded-lg text-xs font-extrabold bg-brand-600 text-white shadow-xs transition">
+                            ⭐ 家长评星累计榜
+                        </button>
+                        <button type="button" id="rank-tab-speed" onclick="switchRankDimension('speed')" class="py-1.5 rounded-lg text-xs font-bold text-slate-500 transition">
+                            ⚡ 竞赛效能加权榜
+                        </button>
+                    </div>
+
+                    <div class="space-y-2">
+                        <h4 id="ui-rank-list-lbl" class="text-xs font-bold text-slate-500 uppercase tracking-wider">榜单排名</h4>
+                        <div class="space-y-2" id="leaderboard-list"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ================= 弹窗 3：双模式导入 Übungsheft ================= -->
+        <div id="import-modal" class="hidden absolute inset-0 bg-slate-950/60 backdrop-blur-xs z-30 flex items-end sm:items-center justify-center p-0 sm:p-4">
+            <div class="modal-sheet bg-white w-full rounded-t-3xl sm:rounded-3xl p-5 max-h-[92%] flex flex-col shadow-2xl border border-slate-200/40">
+                <div class="flex items-center justify-between pb-3 border-b border-slate-200/50">
+                    <div class="flex items-center gap-2">
+                        <span class="w-8 h-8 rounded-xl bg-brand-500/20 text-brand-600 dark:text-blue-300 flex items-center justify-center">
+                            <i class="fa-solid fa-wand-magic-sparkles"></i>
+                        </span>
+                        <div>
+                            <h3 id="ui-imp-title" class="font-kid font-extrabold text-base text-slate-800">导入德语阅读材料</h3>
+                            <p id="ui-imp-sub" class="text-[11px] text-slate-400">支持免费 Gemini App 生成 JSON 导入（零消耗）或直接识别</p>
+                        </div>
+                    </div>
+                    <button type="button" onclick="closeModal('import-modal')" class="btn-secondary w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+
+                <div class="surface-soft grid grid-cols-2 gap-1.5 p-1 bg-slate-100 rounded-xl mt-3 shrink-0 border border-slate-200/60">
+                    <button type="button" id="imp-tab-json" onclick="switchImportTab('json')" class="py-1.5 rounded-lg text-xs font-extrabold bg-brand-600 text-white shadow-xs transition">
+                        📋 零消耗 JSON 导入
+                    </button>
+                    <button type="button" id="imp-tab-ai" onclick="switchImportTab('ai')" class="py-1.5 rounded-lg text-xs font-bold text-slate-500 transition">
+                        📸 拍照 / 文本直连 AI
+                    </button>
+                </div>
+
+                <div id="imp-panel-json" class="py-3 space-y-3 overflow-y-auto no-scrollbar">
+                    <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-3 space-y-2 text-xs text-emerald-950">
+                        <div class="font-bold flex items-center justify-between gap-2">
+                            <span id="ui-json-tip-title">💡 省额度技巧：用手机 Gemini App 免费拍照转 JSON</span>
+                            <button type="button" onclick="copyGeminiPrompt()" id="ui-btn-copy-prompt" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white font-bold text-[11px] hover:bg-emerald-700 transition shrink-0">
+                                📋 复制提示词
+                            </button>
+                        </div>
+                        <p id="ui-json-tip-steps" class="text-[11px] text-emerald-800 leading-relaxed">
+                            1. 点击右上角「复制提示词」；<br>
+                            2. 打开手机免费 Gemini App 拍练习册照片并粘贴提示词；<br>
+                            3. 将生成的 JSON 代码粘贴到下方导入即可（自动同步云端 KV）：
+                        </p>
+                    </div>
+
+                    <textarea id="json-paste-input" rows="5" placeholder='请粘贴 Gemini App 生成的 JSON 内容，例如：{"title":"...","sentences":[...]}' class="w-full p-3 rounded-2xl border border-slate-200 text-xs font-mono focus:outline-none focus:border-brand-500"></textarea>
+
+                    <button type="button" onclick="importFromJsonText()" id="ui-btn-parse-json" class="w-full py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-lg transition flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-file-code"></i> 解析 JSON 并云端同步
+                    </button>
+                </div>
+
+                <div id="imp-panel-ai" class="hidden py-3 space-y-3 overflow-y-auto no-scrollbar">
+                    <div class="space-y-1.5">
+                        <label id="ui-ai-photo-lbl" class="block text-xs font-bold text-slate-700">拍照或上传 Übungsheft 页面：</label>
+                        <label for="book-image-input" class="flex flex-col items-center justify-center w-full h-28 border-2 border-dashed border-brand-400/60 rounded-2xl bg-brand-50/40 cursor-pointer transition relative overflow-hidden">
+                            <div id="upload-placeholder" class="flex flex-col items-center justify-center text-center px-4">
+                                <i class="fa-solid fa-camera text-xl text-brand-500 mb-1"></i>
+                                <span id="ui-ai-photo-hint" class="text-xs font-bold text-brand-600 dark:text-blue-300">点击拍照或从相册选择练习册</span>
+                            </div>
+                            <img id="upload-preview-img" class="hidden w-full h-full object-cover" alt="Preview">
+                            <input id="book-image-input" type="file" accept="image/*" class="hidden" onchange="handleImageUpload(event)">
+                        </label>
+                    </div>
+
+                    <textarea id="manual-text-input" rows="3" placeholder="或者直接粘贴德语短文..." class="w-full p-3 rounded-2xl border border-slate-200 text-xs focus:outline-none focus:border-brand-500"></textarea>
+
+                    <div class="surface-soft flex items-center justify-between bg-slate-50 px-3 py-2 rounded-xl border border-slate-200/60">
+                        <span id="ui-ai-limit-lbl" class="text-xs font-semibold text-slate-600">提取句数上限：</span>
+                        <select id="max-sentences-select" class="text-xs font-bold text-brand-600 bg-white border border-slate-200 rounded-lg px-2 py-1 focus:outline-none">
+                            <option id="opt-sent-all" value="99" selected>全部完整提取（推荐）</option>
+                            <option id="opt-sent-6" value="6">前 6 句</option>
+                            <option id="opt-sent-5" value="5">前 5 句</option>
+                        </select>
+                    </div>
+
+                    <div id="ai-loading-box" class="hidden bg-indigo-50 border border-indigo-200 rounded-2xl p-3 flex items-center gap-3">
+                        <i class="fa-solid fa-spinner fa-spin text-indigo-500 text-lg"></i>
+                        <div id="ui-ai-loading-txt" class="text-xs text-indigo-900 font-semibold">正在调用云端 AI 网关识别并同步，请稍候...</div>
+                    </div>
+
+                    <button type="button" id="btn-run-ai-import" onclick="processAiImport()" class="btn-primary-soft w-full py-3.5 rounded-2xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm shadow-lg transition flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-sparkles"></i> <span id="ui-btn-run-ai">开始云端 AI 识别并同步</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 全局轻提示 Toast -->
+        <div id="toast-message" class="hidden absolute bottom-20 left-1/2 -translate-x-1/2 bg-slate-900/95 border border-slate-700 text-slate-100 text-xs font-semibold px-4 py-2.5 rounded-full shadow-lg z-50 whitespace-nowrap transition-opacity">
+            提示信息
+        </div>
+
+    </div>
+
+    <!-- ================= A4 练习纸预览与 PDF 打印导出层 ================= -->
+    <div id="print-sheet-container" class="hidden fixed inset-0 bg-slate-900/80 backdrop-blur-xs z-50 overflow-y-auto p-3 sm:p-6">
+        <div id="print-pages-wrapper" class="w-full max-w-[794px] mx-auto space-y-6">
+
+            <div class="no-print bg-white rounded-2xl p-3.5 shadow-xl flex flex-wrap items-center justify-between gap-2.5 sticky top-2 z-20 border border-slate-200">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                    <span id="ui-pdf-font-title" class="text-xs font-bold text-slate-600 mr-1">字体:</span>
+                    <button type="button" id="pdf-font-btn-cursiveDE" onclick="setPdfFont('cursiveDE')" class="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-brand-600 text-white transition">
+                        1. SAS/VA
+                    </button>
+                    <button type="button" id="pdf-font-btn-grund" onclick="setPdfFont('grund')" class="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+                        2. Grundschrift
+                    </button>
+                    <button type="button" id="pdf-font-btn-druck" onclick="setPdfFont('druck')" class="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+                        3. Druckschrift
+                    </button>
+                    <select id="pdf-lineatur-select" onchange="changeLineaturMode(this.value)" class="text-xs font-bold bg-slate-100 border border-slate-200 text-slate-700 rounded-xl px-2.5 py-1.5 focus:outline-none">
+                        <option value="3">Lineatur 3</option>
+                        <option value="4">Lineatur 4</option>
+                    </select>
+                </div>
+
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="triggerPdfPrint()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs shadow-md flex items-center gap-1.5 transition">
+                        <i class="fa-solid fa-print"></i> <span id="ui-pdf-print-btn">打印 / 保存 PDF</span>
+                    </button>
+                    <button type="button" onclick="closePdfPreview()" id="ui-pdf-close-btn" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition">
+                        关闭
+                    </button>
+                </div>
+            </div>
+
+            <!-- 第 1 部分：Schönschrift & Abschreiben 抄写练字页 -->
+            <div class="a4-page bg-white rounded-2xl sm:rounded-none shadow-2xl p-6 sm:p-8 text-slate-900 space-y-3">
+                <div class="space-y-3">
+                    <div class="flex items-end justify-between border-b-2 border-slate-800 pb-2.5">
+                        <div>
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <span id="pdf-code-badge-p1" class="px-2 py-0.5 rounded bg-slate-900 text-white font-mono text-[10px] font-black tracking-wider">NO. DE-260101-01</span>
+                                <span class="text-[11px] font-bold uppercase tracking-widest text-slate-500">WortMeister · Deutsch Rechtschreibung (3./4. Klasse)</span>
+                            </div>
+                            <h1 id="pdf-title-p1" class="font-kid font-extrabold text-xl text-slate-900 mt-0.5">TV-Tipp des Tages: APOLLO 13</h1>
+                        </div>
+                        <div class="text-xs space-y-1 text-right font-semibold text-slate-700">
+                            <div>Name: ______________________</div>
+                            <div>Datum: <span class="pdf-date-placeholder">_____________________</span></div>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center justify-between">
+                        <h2 class="text-xs font-extrabold text-slate-800 uppercase tracking-wide">
+                            Teil 1: Schönschrift &amp; Abschreiben
+                        </h2>
+                        <span id="pdf-font-label" class="text-xs text-slate-500 font-bold">1. Schreibschrift (SAS/VA) · Lineatur 3</span>
+                    </div>
+                    <p class="text-[11px] text-slate-600">Lies genau und schreibe jede Zeile ordentlich in die freie Zeile direkt darunter.</p>
+
+                    <div id="pdf-copy-lines" class="space-y-2.5 pt-0.5"></div>
+                </div>
+
+                <div class="pt-4 border-t border-slate-200 flex items-center justify-between text-[11px] text-slate-400 font-medium">
+                    <span>WortMeister · Teil 1 (Abschreiben)</span>
+                    <span id="pdf-p1-count-label">Teil 1</span>
+                </div>
+            </div>
+
+            <!-- 第 2 部分：Diktat 独立听写与自查签字页 -->
+            <div class="a4-page bg-white rounded-2xl sm:rounded-none shadow-2xl p-6 sm:p-8 text-slate-900 space-y-3">
+                <div class="space-y-3">
+                    <div class="flex items-end justify-between border-b-2 border-slate-800 pb-2.5">
+                        <div>
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <span id="pdf-code-badge-p2" class="px-2 py-0.5 rounded bg-slate-900 text-white font-mono text-[10px] font-black tracking-wider">NO. DE-260101-01</span>
+                                <span class="text-[11px] font-bold uppercase tracking-widest text-slate-500">WortMeister · Diktatblatt (3./4. Klasse)</span>
+                            </div>
+                            <h1 id="pdf-title-p2" class="font-kid font-extrabold text-xl text-slate-900 mt-0.5">TV-Tipp des Tages: APOLLO 13</h1>
+                        </div>
+                        <div class="text-xs space-y-1 text-right font-semibold text-slate-700">
+                            <div>Name: ______________________</div>
+                            <div>Datum: <span class="pdf-date-placeholder">_____________________</span></div>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center justify-between">
+                        <h2 class="text-xs font-extrabold text-slate-800 uppercase tracking-wide">
+                            Teil 2: Diktat (Bitte Teil 1 umdrehen!)
+                        </h2>
+                        <span id="pdf-dict-lineatur-label" class="text-xs text-slate-500 font-bold">Lineatur 3</span>
+                    </div>
+                    <p class="text-[11px] text-slate-600">Höre gut zu und schreibe die Sätze sauber auf die Linien. Denke an Nomen und Doppel-Konsonanten!</p>
+
+                    <div id="pdf-dictation-lines" class="space-y-2.5 pt-1"></div>
+                </div>
+
+                <div class="pt-5 space-y-2.5">
+                    <div class="bg-slate-50 border-2 border-slate-300 rounded-2xl p-3.5 space-y-2.5 text-xs">
+                        <div class="font-extrabold text-slate-800 uppercase tracking-wide flex items-center justify-between">
+                            <span>Rechtschreibstrategien · Detektiv-Check</span>
+                            <span class="text-[11px] font-semibold text-slate-500">Mit Farbstift korrigieren!</span>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-slate-700 font-semibold">
+                            <div class="bg-white p-2 rounded-lg border border-slate-200">☐ 🔠 Nomen groß</div>
+                            <div class="bg-white p-2 rounded-lg border border-slate-200">☐ ⚡ Doppel-Konsonanten</div>
+                            <div class="bg-white p-2 rounded-lg border border-slate-200">☐ ↪ Verlängern / 👑 Ableiten</div>
+                        </div>
+                        <div class="pt-2 border-t border-slate-200 grid grid-cols-3 gap-4 font-bold text-slate-800">
+                            <div>Fehler: ________</div>
+                            <div>Datum: ____________</div>
+                            <div class="text-right">Unterschrift: ______________</div>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center justify-between text-[11px] text-slate-400 font-medium">
+                        <span>WortMeister · Teil 2 (Diktat &amp; Kontrolle)</span>
+                        <span>Teil 2 · Diktat</span>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script type="module" src="/src/pages/diktat/main.ts"></script>
+</body>
+</html>

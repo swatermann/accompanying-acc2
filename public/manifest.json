@@ -1,0 +1,9 @@
+{
+  "name": "Accompanying · 儿童陪伴成长看板",
+  "short_name": "Accompanying",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#1a1638",
+  "theme_color": "#1a1638",
+  "orientation": "any"
+}

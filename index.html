@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#1a1638" />
+  <link rel="manifest" href="/manifest.json" />
+  <title>Accompanying · 儿童陪伴成长看板</title>
+</head>
+<body class="accompanying-shell pb-14">
+
+  <div id="toast-container" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-[120] flex flex-col-reverse items-center gap-2 w-[92%] max-w-md pointer-events-none"></div>
+
+  <div class="max-w-xl mx-auto px-3 sm:px-4 pt-3 space-y-3.5">
+
+    <!-- 1. 顶部身份与全局设置栏 -->
+    <header class="glass-card rounded-2xl p-3 space-y-2.5 overflow-hidden">
+      <div class="flex items-center justify-between gap-2 min-w-0">
+        <div class="flex items-center gap-2.5 min-w-0 flex-1">
+          <div id="header-emblem" class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center text-xl shadow-md shrink-0">🐉</div>
+          <div class="min-w-0 flex-1">
+            <h1 id="app-main-title" class="font-extrabold text-base sm:text-lg text-amber-300 truncate">驯龙小勇士</h1>
+            <p id="app-sub-greeting" class="text-[11px] text-slate-300 truncate">小勇士 · 今日任务加油！</p>
+          </div>
+        </div>
+
+        <button type="button" id="sync-status-pill" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-amber-500/15 border border-amber-400/40 text-amber-200 text-[11px] font-bold shrink-0 max-w-[135px] hover:bg-amber-500/25 transition">
+          <span id="sync-status-dot" class="w-2 h-2 rounded-full bg-amber-400 shrink-0"></span>
+          <span id="sync-status-text" class="truncate">登录 / 申请</span>
+        </button>
+      </div>
+
+      <div class="flex items-center justify-between gap-1.5 flex-wrap">
+        <button type="button" id="btn-cycle-theme" class="pill-surface hover:border-amber-400/60 active:scale-95 transition px-2.5 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1 text-amber-300">
+          <span id="theme-switch-icon">⚡</span>
+          <span id="theme-switch-label" class="max-w-[105px] truncate">切换主题</span>
+        </button>
+
+        <button type="button" id="btn-toggle-lang" class="pill-surface hover:border-sky-400/60 active:scale-95 transition px-2.5 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1 text-sky-300">
+          <span>🌐</span>
+          <span id="lang-label">中文 / DE</span>
+        </button>
+
+        <button type="button" id="btn-toggle-sound" class="pill-surface hover:border-emerald-400/60 active:scale-95 transition px-2.5 py-1.5 rounded-xl text-xs font-bold text-emerald-300">
+          <span id="sound-toggle-icon">🔊</span>
+        </button>
+
+        <button type="button" id="btn-fullscreen-top" class="pill-surface hover:border-purple-400/60 active:scale-95 transition px-2.5 py-1.5 rounded-xl text-xs font-bold text-purple-300" title="全屏">
+          <span>⛶</span>
+        </button>
+
+        <a href="/guide.html" class="pill-surface hover:border-amber-400/60 active:scale-95 transition px-2.5 py-1.5 rounded-xl text-xs font-extrabold flex items-center gap-1 text-amber-200" title="Hilfe & Anleitung / 家长使用指南">
+          <span>❓</span>
+          <span id="ui-help-btn">帮助</span>
+        </a>
+
+        <div class="pill-surface px-2.5 py-1 rounded-xl flex items-center gap-1.5 ml-auto">
+          <span id="currency-icon" class="text-base">🔮</span>
+          <div class="leading-tight">
+            <div id="currency-name-label" class="text-[9px] text-slate-400">龙珠余额</div>
+            <div id="currency-balance" class="text-sm font-black text-amber-400">0</div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- 2. 核心伙伴高清 SVG 成长舞台 -->
+    <section class="glass-card rounded-3xl p-4 space-y-3">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-1.5">
+          <span id="stage-badge" class="px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-300 text-xs font-extrabold">阶段 1 / 9</span>
+          <button type="button" id="btn-open-gallery" class="pill-surface hover:border-sky-400/50 active:scale-95 transition px-2.5 py-1 rounded-full text-xs font-bold text-sky-300 flex items-center gap-1">
+            <span>📖</span>
+            <span id="ui-gallery-btn">图鉴</span>
+          </button>
+        </div>
+        <span id="stage-mult-badge" class="px-2.5 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-[11px] font-bold">✨ 1.0x 收益</span>
+      </div>
+
+      <div id="stage-canvas-wrapper" class="relative w-56 h-56 mx-auto rounded-2xl bg-slate-950/50 border border-white/10 flex items-center justify-center cursor-pointer select-none shadow-inner">
+        <div id="partner-svg-stage" class="w-full h-full flex items-center justify-center p-2 avatar-float"></div>
+        <div id="combo-level-pill" class="hidden absolute top-2.5 right-2.5 px-2.5 py-1 rounded-xl bg-amber-500/90 text-slate-950 text-[11px] font-black shadow-lg">⚡ Lv.1</div>
+      </div>
+
+      <div class="text-center space-y-1">
+        <h2 id="partner-name" class="text-xl font-black text-white">神秘烈焰龙蛋</h2>
+        <p id="partner-desc" class="text-xs text-slate-300">温热的赤金龙蛋散发星火光芒</p>
+      </div>
+
+      <div class="pill-surface rounded-2xl p-3 space-y-1.5">
+        <div class="flex justify-between text-xs font-bold">
+          <span id="progress-stage-label" class="text-amber-300">阶段 1 ➔ 2</span>
+          <span id="progress-xp-label" class="text-slate-200">0 / 25 XP</span>
+        </div>
+        <div class="w-full h-3 rounded-full bg-slate-900 overflow-hidden p-0.5 border border-white/10">
+          <div id="progress-bar-fill" class="h-full rounded-full bg-gradient-to-r from-amber-400 via-orange-500 to-rose-500 transition-all duration-500" style="width: 0%"></div>
+        </div>
+        <div class="flex justify-between text-[11px] text-slate-400">
+          <span id="next-chest-hint">🎁 晋级宝箱 +15</span>
+          <span id="total-xp-label">累计 0 XP</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. 独立功能中心导航卡片 -->
+    <section class="grid grid-cols-2 gap-2.5">
+      <a href="/checkin.html" class="glass-card rounded-2xl p-3.5 border border-amber-400/40 bg-gradient-to-br from-amber-500/20 to-orange-500/10 hover:scale-[1.02] transition flex flex-col justify-between space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-2xl">⚔️</span>
+          <span id="ui-checkin-badge" class="px-2 py-0.5 rounded-full bg-amber-500/25 text-amber-200 text-[10px] font-extrabold">每日打卡</span>
+        </div>
+        <div>
+          <div id="ui-checkin-title" class="font-extrabold text-sm text-white">冒险任务 &amp; 宝库</div>
+          <div id="ui-checkin-sub" class="text-[11px] text-slate-300 mt-0.5">打卡赚积分 · 兑换心愿奖励</div>
+        </div>
+      </a>
+
+      <a href="/parent.html" class="glass-card rounded-2xl p-3.5 border border-rose-400/40 bg-gradient-to-br from-rose-500/20 to-indigo-500/10 hover:scale-[1.02] transition flex flex-col justify-between space-y-2 relative">
+        <div class="flex items-center justify-between">
+          <span class="text-2xl">🛡️</span>
+          <span id="pending-badge-pill" class="px-2 py-0.5 rounded-full bg-rose-500 text-white text-[10px] font-extrabold">0 待审</span>
+        </div>
+        <div>
+          <div id="ui-parent-title" class="font-extrabold text-sm text-white">中央家长管理台</div>
+          <div id="ui-parent-sub" class="text-[11px] text-slate-300 mt-0.5">审批申请 · 自定义任务与奖励</div>
+        </div>
+      </a>
+    </section>
+
+    <!-- 3A. 限时习惯挑战营专属入口横幅 -->
+    <a href="/challenge.html" id="challenge-banner-entry" class="hidden block glass-card rounded-2xl p-3.5 border border-orange-400/50 bg-gradient-to-r from-orange-500/20 via-amber-500/15 to-emerald-500/15 hover:scale-[1.01] transition space-y-2">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-10 h-10 rounded-xl bg-orange-500/25 border border-orange-300/40 flex items-center justify-center text-xl shrink-0">🎒</div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5">
+              <span id="ui-ch-badge" class="px-2 py-0.5 rounded-full bg-orange-500/30 text-orange-200 text-[10px] font-extrabold">限时特训</span>
+              <span id="ui-ch-today-status" class="text-[10px] font-bold text-amber-300">⏳ 今日待打卡</span>
+            </div>
+            <div id="ui-ch-banner-title" class="font-extrabold text-sm text-white truncate mt-0.5">21天书包与文具自主整理特训营</div>
+          </div>
+        </div>
+        <div class="text-right shrink-0">
+          <div id="ui-ch-banner-days" class="text-sm font-black text-amber-300">0 / 21 天</div>
+          <div id="ui-ch-banner-cta" class="text-[10px] text-emerald-300 font-bold">去打卡 ➔</div>
+        </div>
+      </div>
+      <div class="w-full h-2 rounded-full bg-slate-950/80 overflow-hidden">
+        <div id="ui-ch-banner-bar" class="h-full rounded-full bg-gradient-to-r from-orange-400 via-amber-400 to-emerald-400 transition-all duration-500" style="width: 0%"></div>
+      </div>
+    </a>
+
+    <!-- 3B. 即将到期倒计时 Dashboard Widget -->
+    <section class="glass-card rounded-2xl p-3.5 space-y-2.5 border-amber-400/30">
+      <div class="flex items-center justify-between">
+        <a href="/countdown.html" class="font-bold text-sm text-amber-300 flex items-center gap-1.5 hover:underline">
+          <span>⏳</span>
+          <span id="ui-cd-widget-title">即将到来 · 倒计时 Top 5</span>
+        </a>
+        <a href="/countdown.html" id="ui-cd-manage-btn" class="px-2.5 py-1 rounded-xl bg-white/10 hover:bg-white/20 text-[11px] font-bold text-amber-200 transition">＋ 添加 / 管理</a>
+      </div>
+      <div id="dashboard-countdown-widget" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+    </section>
+
+    <!-- 4. 学科学习工坊 -->
+    <section class="glass-card rounded-2xl p-3.5 space-y-2.5">
+      <div class="flex items-center justify-between">
+        <h2 class="font-bold text-sm text-sky-300 flex items-center gap-1.5">
+          <span>🎓</span>
+          <span id="ui-workshop-title">学科学习工坊（积分自动同步）</span>
+        </h2>
+        <span id="ui-workshop-tag" class="text-[10px] text-slate-400">可插拔扩展中心</span>
+      </div>
+      <div id="modules-grid" class="grid grid-cols-1 sm:grid-cols-3 gap-2"></div>
+    </section>
+
+    <!-- 5. 独立全屏实时展示看板入口 -->
+    <a href="/dashboard.html" class="block glass-card rounded-2xl p-3.5 border border-teal-400/40 bg-gradient-to-r from-teal-500/20 via-sky-500/15 to-indigo-500/20 hover:scale-[1.01] transition">
+      <div class="flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-11 h-11 rounded-2xl bg-teal-500/25 border border-teal-300/40 flex items-center justify-center text-2xl shrink-0">📺</div>
+          <div class="min-w-0">
+            <div id="ui-dash-entry-title" class="font-extrabold text-sm text-white truncate">客厅 &amp; 平板一屏三联展示看板</div>
+            <div id="ui-dash-entry-sub" class="text-[11px] text-slate-300 mt-0.5 truncate">自动适配横竖屏 · 伙伴进度 · 任务墙 · 倒计时实时轮播</div>
+          </div>
+        </div>
+        <span id="ui-dash-entry-btn" class="px-3 py-1.5 rounded-xl bg-teal-400 text-slate-950 font-black text-xs shrink-0 shadow">进入看板 ➔</span>
+      </div>
+    </a>
+
+  </div>
+
+  <!-- 弹窗 0：全阶段成长图鉴 -->
+  <div id="gallery-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="glass-card w-full max-w-lg max-h-[86vh] rounded-3xl flex flex-col overflow-hidden">
+      <div class="px-4 py-3 border-b border-white/10 flex items-center justify-between">
+        <div>
+          <h3 id="gallery-modal-title" class="font-extrabold text-base text-amber-300">📖 全阶段成长图鉴</h3>
+          <p id="gallery-modal-sub" class="text-[11px] text-slate-300">9 个成长阶段高清矢量形态</p>
+        </div>
+        <button type="button" id="btn-close-gallery" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-slate-200 font-bold">✕</button>
+      </div>
+      <div id="gallery-list" class="p-4 overflow-y-auto space-y-3"></div>
+    </div>
+  </div>
+
+  <!-- 弹窗 1：家庭空间安全登录 / 邮箱申请开通 -->
+  <div id="auth-space-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-card w-full max-w-md rounded-3xl p-5 space-y-4 border border-amber-400/40 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="text-xl shrink-0">🏡</span>
+          <h3 id="ui-auth-title" class="font-extrabold text-base text-amber-300 truncate">Accompanying 家庭空间通行证</h3>
+        </div>
+        <button type="button" id="btn-close-auth" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-slate-300 font-bold shrink-0">✕</button>
+      </div>
+
+      <div class="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-slate-950/80 border border-white/10">
+        <button type="button" id="auth-tab-login" class="py-2 rounded-xl text-xs font-black bg-amber-500 text-slate-950 transition">🔑 已有房间号登录</button>
+        <button type="button" id="auth-tab-apply" class="py-2 rounded-xl text-xs font-bold text-slate-300 hover:text-white transition">✉️ 邮箱申请新空间</button>
+      </div>
+
+      <div id="auth-panel-login" class="space-y-3">
+        <p id="ui-login-desc" class="text-xs text-slate-300 leading-relaxed">请输入审批邮件收到的<strong>家庭房间号</strong>与<strong>访问密钥</strong>：</p>
+        <div class="space-y-2">
+          <input id="login-room-code" type="text" placeholder="家庭房间号 (例如 ACC-1234)" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950/90 border border-white/15 text-xs text-white font-mono uppercase focus:outline-none focus:border-amber-400" />
+          <input id="login-access-token" type="password" placeholder="32位访问密钥 (Access Token)" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950/90 border border-white/15 text-xs text-white font-mono focus:outline-none focus:border-amber-400" />
+        </div>
+        <button type="button" id="btn-submit-login" class="w-full py-3 rounded-xl bg-gradient-to-r from-emerald-400 to-teal-500 text-slate-950 font-black text-xs sm:text-sm shadow-lg active:scale-95 transition">验证并连接云端 KV 空间</button>
+        <div class="flex items-center justify-between pt-1 text-[11px] text-slate-400 gap-2">
+          <span id="ui-migrate-hint">有老系统的存档码？</span>
+          <a id="ui-migrate-link" href="/migrate.html" class="text-amber-300 font-bold hover:underline shrink-0">前往老数据无损迁移 ➔</a>
+        </div>
+      </div>
+
+      <div id="auth-panel-apply" class="hidden space-y-3">
+        <p id="ui-apply-desc" class="text-xs text-slate-300 leading-relaxed">为保障儿童数据隐私与 AI 资源安全，新空间需经管理员邮件审核：</p>
+        <div class="space-y-2">
+          <input id="apply-parent-email" type="email" placeholder="家长接收邮箱 (例如 parent@example.com)" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950/90 border border-white/15 text-xs text-white focus:outline-none focus:border-amber-400" />
+          <input id="apply-child-name" type="text" placeholder="孩子昵称 (例如 Lukas / 小勇士)" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950/90 border border-white/15 text-xs text-white focus:outline-none focus:border-amber-400" />
+        </div>
+        <button type="button" id="btn-submit-apply" class="w-full py-3 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 font-black text-xs sm:text-sm shadow-lg active:scale-95 transition">📨 发送开通申请邮件</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/src/pages/home/main.ts"></script>
+</body>
+</html>

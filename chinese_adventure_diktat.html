@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>中文探险岛 · Chinesisch Strichfolge &amp; Diktat</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@500;700;900&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet" />
+</head>
+<body class="hanzi-page min-h-screen flex flex-col">
+
+  <!-- 顶部主导航栏 -->
+  <header class="no-print sticky top-0 z-30 bg-[#FBF7EE]/95 backdrop-blur border-b border-amber-200/70 px-3 py-2">
+    <div class="max-w-2xl mx-auto flex items-center justify-between gap-1.5">
+      <div class="flex items-center gap-1.5 min-w-0">
+        <a href="/index.html" class="w-8 h-8 rounded-full bg-amber-100 hover:bg-amber-200 text-amber-900 flex items-center justify-center shrink-0">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+        </a>
+        <div class="min-w-0">
+          <div class="flex items-center gap-1.5">
+            <h1 class="text-sm font-black text-stone-800 truncate" data-i18n="appTitle">中文探险岛</h1>
+            <span id="room-pill" class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-extrabold">LOCAL</span>
+          </div>
+          <div class="flex items-center gap-1.5 text-[11px] font-bold text-stone-500">
+            <span>👁 <span id="timer-display">00:00</span></span>
+            <span>·</span>
+            <span id="current-batch-badge" class="text-teal-700 font-extrabold">NO. CN-261216-01</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button type="button" onclick="toggleUILang()" id="btn-lang" class="px-2.5 py-1.5 rounded-full bg-white border border-stone-200 text-xs font-extrabold text-stone-700 shadow-xs active:scale-95">DE</button>
+        <button type="button" onclick="openLibraryModal()" class="w-8 h-8 rounded-full bg-amber-100 text-amber-800 flex items-center justify-center text-sm shadow-xs active:scale-95" title="Archiv">📜</button>
+        <button type="button" onclick="openImportModal()" class="px-2.5 py-1.5 rounded-full bg-teal-600 hover:bg-teal-700 text-white text-xs font-extrabold shadow-xs flex items-center gap-1 active:scale-95">
+          <span>✨</span><span data-i18n="btnImport">导入</span>
+        </button>
+        <button type="button" onclick="openTrophyModal()" class="px-2.5 py-1.5 rounded-full bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-800 text-xs font-black flex items-center gap-1 active:scale-95" title="荣誉榜与家长评星">
+          <span>🏆</span><span id="star-count">0</span><span>⭐</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 主工作区 -->
+  <main class="no-print flex-1 max-w-2xl w-full mx-auto px-3 py-3 flex flex-col gap-3">
+
+    <!-- 1. 总览视图 -->
+    <section id="view-overview" class="flex flex-col gap-3">
+
+      <!-- 记忆曲线与滚动组卷栏 -->
+      <div class="bg-white rounded-2xl p-3 border border-amber-200/80 shadow-xs flex flex-col gap-2">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="text-lg">🧠</span>
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="text-xs font-black text-stone-800" data-i18n="memoryBankTitle">滚动生字本</span>
+                <span id="memory-due-pill" class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-black">待巩固 0</span>
+              </div>
+              <p class="text-[11px] text-stone-500 font-semibold truncate" id="lesson-subtitle">基础自然生字题库</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-2 shrink-0 text-right">
+            <div>
+              <div class="text-sm font-black text-emerald-600" id="stat-mastered">0</div>
+              <div class="text-[10px] font-bold text-stone-400" data-i18n="statMastered">已掌握</div>
+            </div>
+            <div class="w-px h-6 bg-stone-200"></div>
+            <div>
+              <div class="text-sm font-black text-rose-600" id="stat-total">0</div>
+              <div class="text-[10px] font-bold text-stone-400" data-i18n="statTotal">总字数</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-stone-100">
+          <div class="flex items-center gap-1">
+            <span class="text-[11px] font-extrabold text-stone-500" data-i18n="perSheetLabel">每份:</span>
+            <div class="inline-flex rounded-xl bg-stone-100 p-0.5">
+              <button type="button" onclick="setBatchSize(6)" id="size-btn-6" class="px-2 py-1 rounded-lg text-[11px] font-black">6</button>
+              <button type="button" onclick="setBatchSize(8)" id="size-btn-8" class="px-2 py-1 rounded-lg text-[11px] font-black">8</button>
+              <button type="button" onclick="setBatchSize(10)" id="size-btn-10" class="px-2 py-1 rounded-lg text-[11px] font-black">10</button>
+            </div>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button type="button" onclick="openLibraryModal()" class="px-2.5 py-1.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-black active:scale-95">
+              📚 <span data-i18n="btnSwitchBank">题库/存档</span>
+            </button>
+            <button type="button" onclick="rollNextDailyBatch(true)" class="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-black shadow-xs flex items-center gap-1 active:scale-95">
+              <span>🎲</span><span data-i18n="btnRollNext">换一批</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 语境阅读小短文 -->
+      <div class="bg-[#FFFDF9] rounded-2xl p-3 border border-stone-200/80 shadow-xs">
+        <div class="flex items-center justify-between mb-1.5">
+          <span class="text-xs font-black text-teal-800">📖 <span data-i18n="storyHeader">语境短文</span></span>
+          <button type="button" onclick="speakStory()" class="px-2.5 py-1 rounded-full bg-teal-50 hover:bg-teal-100 text-teal-700 text-xs font-extrabold active:scale-95">
+            🔊 <span data-i18n="btnReadStory">朗读</span>
+          </button>
+        </div>
+        <p id="story-text" class="text-sm leading-relaxed font-chinese text-stone-700 bg-stone-50/80 rounded-xl p-2.5 border border-stone-100"></p>
+      </div>
+
+      <!-- 本份生字列表 -->
+      <div class="flex items-center justify-between px-1">
+        <span class="text-xs font-black text-stone-700" id="batch-count-label">本份练习 (8 字)</span>
+        <span class="text-xs font-extrabold text-rose-600" id="stamped-progress-label">已盖章 0 / 8</span>
+      </div>
+
+      <div id="overview-grid" class="grid grid-cols-3 sm:grid-cols-4 gap-2"></div>
+
+      <!-- 底部行动按钮 -->
+      <div class="flex flex-col gap-2 mt-1 pb-4">
+        <button type="button" onclick="printCurrentSheet()" class="w-full py-3.5 px-4 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white font-black text-sm shadow-md flex items-center justify-center gap-2 active:scale-[0.99]">
+          <span>🖨️</span><span data-i18n="btnPrintSheet">1. 打印连排米字格字帖</span>
+        </button>
+        <button type="button" onclick="enterBlindExamMode(0)" class="w-full py-3.5 px-4 rounded-2xl bg-teal-700 hover:bg-teal-800 text-white font-black text-sm shadow-md flex items-center justify-center gap-2 active:scale-[0.99]">
+          <span>✅</span><span data-i18n="btnBlindExam">2. 空白格听写验收 &amp; 盖章</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- 2. 书写画布视图 -->
+    <section id="view-writing" class="hidden flex-col gap-3">
+      <div class="flex items-center justify-between gap-2">
+        <button type="button" onclick="backToOverview()" class="px-3 py-1.5 rounded-full bg-white border border-stone-200 text-xs font-extrabold text-stone-700 shadow-xs active:scale-95">
+          ← <span data-i18n="btnBackOverview">总览</span>
+        </button>
+        <div id="writing-dots" class="flex items-center gap-1 overflow-x-auto py-1 px-1"></div>
+        <span id="writing-index-badge" class="px-2.5 py-1 rounded-full bg-teal-100 text-teal-800 text-xs font-black shrink-0">1 / 8</span>
+      </div>
+
+      <div class="bg-[#FFFDF9] rounded-3xl p-4 border border-stone-200 shadow-xs flex flex-col items-center gap-3 relative">
+
+        <!-- 预习顶部信息 -->
+        <div id="preview-meta-bar" class="w-full flex items-start justify-between gap-2">
+          <div class="flex flex-col gap-1.5">
+            <button type="button" onclick="speakCurrentCharContext()" class="px-3 py-1.5 rounded-full bg-teal-50 hover:bg-teal-100 text-teal-800 text-xs font-extrabold flex items-center gap-1 active:scale-95">
+              <span>🔊</span><span data-i18n="btnSpeakWordCtx">读组词</span>
+            </button>
+            <button type="button" onclick="speakCurrentWordsOnly()" class="px-3 py-1.5 rounded-full bg-indigo-50 hover:bg-indigo-100 text-indigo-800 text-xs font-extrabold flex items-center gap-1 active:scale-95">
+              <span>🔤</span><span data-i18n="btnSpeakWords">读词语</span>
+            </button>
+          </div>
+          <div class="text-right">
+            <div id="writing-pinyin" class="text-2xl font-black text-rose-600 leading-none">mù</div>
+            <div id="writing-radical" class="text-xs font-bold text-stone-500 mt-1">部首: 木</div>
+            <button type="button" onclick="speakCurrentWordsOnly()" id="writing-words" class="mt-1 text-xs font-extrabold text-teal-700 underline decoration-dotted">树木、木头</button>
+          </div>
+        </div>
+
+        <!-- 盲写听音按钮 -->
+        <div id="blind-audio-bar" class="hidden w-full flex flex-col items-center pt-1">
+          <button type="button" onclick="speakCurrentCharContext()" class="px-6 py-3 rounded-full bg-teal-700 hover:bg-teal-800 text-white font-black text-sm shadow-md flex items-center gap-2 active:scale-95">
+            <span>🔊</span><span data-i18n="btnListenAgain">再听一遍</span>
+          </button>
+        </div>
+
+        <!-- 中央 HanziWriter 米字格 -->
+        <div class="relative my-1">
+          <div id="writer-target" class="mizige-bg mizige-box w-[248px] h-[248px] sm:w-[272px] sm:h-[272px] rounded-2xl overflow-hidden shadow-inner flex items-center justify-center"></div>
+          <div id="stamp-overlay" class="hidden pointer-events-none absolute inset-0 flex items-center justify-center">
+            <div class="stamp-badge border-4 border-rose-600 text-rose-600 bg-white/90 px-4 py-1.5 rounded-xl font-black text-xl tracking-widest shadow-lg">
+              GENEHMIGT
+            </div>
+          </div>
+        </div>
+
+        <!-- 精简状态栏 -->
+        <div class="w-full bg-amber-50 border border-amber-200/80 rounded-xl px-3 py-2 flex items-center justify-between gap-2">
+          <span id="writing-hint-text" class="text-xs font-extrabold text-amber-900">🖌 沿灰色底字描红</span>
+          <span class="px-2 py-0.5 rounded bg-white border border-amber-200 text-xs font-black text-stone-700 shrink-0">
+            <span data-i18n="mistakeLabel">错</span>: <span id="mistake-count">0</span>
+          </span>
+        </div>
+
+        <!-- 预习操作栏 -->
+        <div id="preview-controls-row" class="w-full grid grid-cols-3 gap-2">
+          <button type="button" onclick="animateCurrentChar()" class="py-2.5 px-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-800 text-xs font-black active:scale-95">
+            ▶ <span data-i18n="btnDemo">演示</span>
+          </button>
+          <button type="button" onclick="togglePreviewOutline()" id="btn-toggle-outline" class="py-2.5 px-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-black active:scale-95">
+            👁 <span id="outline-btn-text">隐藏底字</span>
+          </button>
+          <button type="button" onclick="resetCurrentQuiz()" class="py-2.5 px-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-rose-700 text-xs font-black active:scale-95">
+            ↻ <span data-i18n="btnReset">重写</span>
+          </button>
+        </div>
+
+        <div id="blind-controls-row" class="hidden w-full">
+          <button type="button" onclick="resetCurrentQuiz()" class="w-full py-2.5 px-3 rounded-xl bg-stone-100 hover:bg-stone-200 text-rose-700 text-xs font-black active:scale-95">
+            ↻ <span data-i18n="btnReset">重写</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 上一个 / 下一个 -->
+      <div class="grid grid-cols-2 gap-2.5 pb-4">
+        <button type="button" onclick="navigateWriting(-1)" class="py-3 rounded-2xl bg-white border border-stone-200 text-stone-700 font-black text-sm shadow-xs active:scale-95">
+          ⏮ <span data-i18n="btnPrev">上一个</span>
+        </button>
+        <button type="button" onclick="navigateWriting(1)" class="py-3 rounded-2xl bg-teal-700 text-white font-black text-sm shadow-xs active:scale-95">
+          <span data-i18n="btnNext">下一个</span> ⏭
+        </button>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- A4 打印专用容器 -->
+  <div id="print-sheet-container" class="hidden"></div>
+
+  <!-- 盲写验收完成战报弹窗（同步家长管理台评星 + 一键前往每日打卡） -->
+  <div id="modal-exam-summary" class="no-print hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-[#FFFDF9] w-full max-w-md rounded-t-3xl sm:rounded-3xl max-h-[90vh] flex flex-col shadow-2xl border border-stone-200 overflow-hidden">
+      <div class="p-4 bg-gradient-to-r from-teal-700 to-emerald-600 text-white flex items-center justify-between">
+        <div>
+          <h2 id="sum-modal-title" class="text-base font-black">🎉 听写验收完成！战报已同步家长台</h2>
+          <p id="sum-modal-sub" class="text-[11px] opacity-90 font-semibold">家长稍后可在后台查看本次书写明细并评 1~5 星</p>
+        </div>
+        <button type="button" onclick="closeExamSummaryModal()" class="w-8 h-8 rounded-full bg-white/20 text-white font-black">✕</button>
+      </div>
+
+      <div class="p-4 overflow-y-auto space-y-3">
+        <div class="grid grid-cols-3 gap-2 text-center">
+          <div class="p-2.5 rounded-2xl bg-emerald-50 border border-emerald-200">
+            <div id="sum-lbl-passed" class="text-[10px] font-bold text-emerald-700">盖章通关</div>
+            <div id="sum-val-passed" class="text-base font-black text-emerald-800 mt-0.5">8 / 8</div>
+          </div>
+          <div class="p-2.5 rounded-2xl bg-amber-50 border border-amber-200">
+            <div id="sum-lbl-acc" class="text-[10px] font-bold text-amber-700">一次准确率</div>
+            <div id="sum-val-acc" class="text-base font-black text-amber-800 mt-0.5">100%</div>
+          </div>
+          <div class="p-2.5 rounded-2xl bg-sky-50 border border-sky-200">
+            <div id="sum-lbl-time" class="text-[10px] font-bold text-sky-700">本次用时</div>
+            <div id="sum-val-time" class="text-base font-black text-sky-800 mt-0.5">02:15</div>
+          </div>
+        </div>
+
+        <div id="sum-chars-grid" class="grid grid-cols-4 gap-1.5"></div>
+
+        <div class="space-y-2 pt-1">
+          <button type="button" onclick="goToDailyCheckinAfterExam()" class="w-full py-3.5 px-4 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 hover:brightness-105 text-stone-950 font-black text-sm shadow-lg flex items-center justify-center gap-2 active:scale-95 transition">
+            <span>⚔️</span>
+            <span id="sum-btn-checkin">前往「每日冒险任务」领取积分打卡</span>
+          </button>
+          <button type="button" onclick="closeExamSummaryModal()" class="w-full py-2.5 px-4 rounded-2xl bg-stone-100 hover:bg-stone-200 text-stone-700 font-extrabold text-xs">
+            <span id="sum-btn-stay">返回总览（可继续滚动下一份）</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 题库与打印存档弹窗 -->
+  <div id="modal-library" class="no-print hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-[#FFFDF9] w-full max-w-xl rounded-t-3xl sm:rounded-3xl max-h-[86vh] flex flex-col shadow-2xl border border-stone-200">
+      <div class="p-4 border-b border-stone-200 flex items-center justify-between gap-2">
+        <h2 class="text-base font-black text-stone-800 truncate" data-i18n="libModalTitle">📜 题库与打印存档</h2>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button type="button" onclick="manualForceSyncHanzi()" class="px-2.5 py-1.5 rounded-xl bg-teal-50 hover:bg-teal-100 border border-teal-200 text-teal-800 text-xs font-black">
+            🔄 <span data-i18n="btnCloudSync">同步</span>
+          </button>
+          <button type="button" onclick="closeLibraryModal()" class="w-8 h-8 rounded-full bg-stone-100 text-stone-600 font-black">✕</button>
+        </div>
+      </div>
+
+      <div class="px-4 pt-3 flex gap-2">
+        <button type="button" onclick="switchLibTab('lessons')" id="tab-lessons" class="flex-1 py-2 rounded-xl text-xs font-black bg-teal-700 text-white" data-i18n="tabBanks">📚 课本/练习册</button>
+        <button type="button" onclick="switchLibTab('archives')" id="tab-archives" class="flex-1 py-2 rounded-xl text-xs font-black bg-stone-100 text-stone-600" data-i18n="tabArchives">🖨️ 已打印存档</button>
+      </div>
+
+      <div id="lib-tab-lessons" class="p-4 overflow-y-auto flex-1 flex flex-col gap-2"></div>
+      <div id="lib-tab-archives" class="hidden p-4 overflow-y-auto flex-1 flex flex-col gap-2"></div>
+    </div>
+  </div>
+
+  <!-- 零消耗导入弹窗 -->
+  <div id="modal-import" class="no-print hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-[#FFFDF9] w-full max-w-xl rounded-t-3xl sm:rounded-3xl max-h-[88vh] flex flex-col shadow-2xl border border-stone-200">
+      <div class="p-4 border-b border-stone-200 flex items-center justify-between gap-2">
+        <h2 class="text-base font-black text-stone-800 truncate" data-i18n="impModalTitle">✨ 导入生字题库</h2>
+        <button type="button" onclick="closeImportModal()" class="w-8 h-8 rounded-full bg-stone-100 text-stone-600 font-black shrink-0">✕</button>
+      </div>
+
+      <div class="p-4 overflow-y-auto flex flex-col gap-3">
+        <div>
+          <label class="block text-xs font-black text-stone-700 mb-1" data-i18n="impNameLabel">题库名称</label>
+          <input id="import-lesson-name" type="text" data-i18n-placeholder="impNamePlaceholder" placeholder="如：部编版一年级 第3课" class="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm font-bold bg-white" />
+        </div>
+
+        <div class="bg-teal-50/80 border border-teal-200 rounded-2xl p-3 flex items-center justify-between gap-2">
+          <span class="text-xs font-bold text-teal-900" data-i18n="impStep1Title">1. 复制提示词发给 AI</span>
+          <button type="button" onclick="copyHanziPrompt()" class="px-3 py-1.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-black shrink-0 active:scale-95">
+            📋 <span data-i18n="btnCopyPrompt">复制提示词</span>
+          </button>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label class="text-xs font-black text-stone-700" data-i18n="impStep2Title">2. 粘贴返回的 JSON</label>
+            <button type="button" onclick="pasteFromClipboardToJson()" class="text-[11px] font-extrabold text-teal-700 hover:underline">📥 <span data-i18n="btnPasteJson">粘贴</span></button>
+          </div>
+          <textarea id="import-json-input" rows="5" data-i18n-placeholder="impJsonPlaceholder" placeholder='{"title":"...","story":"...","chars":[...]}' class="w-full px-3 py-2 rounded-xl border border-stone-300 text-xs font-mono bg-white focus:outline-none focus:border-teal-600"></textarea>
+        </div>
+
+        <button type="button" onclick="importLessonFromJson()" class="w-full py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-sm shadow-md active:scale-95">
+          ✅ <span data-i18n="btnConfirmImport">导入并生成练习单</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 奖杯荣誉榜与家长评星记录弹窗 -->
+  <div id="modal-trophy" class="no-print hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-[#FFFDF9] w-full max-w-xl rounded-t-3xl sm:rounded-3xl max-h-[85vh] flex flex-col shadow-2xl border border-stone-200">
+      <div class="p-4 border-b border-stone-200 flex items-center justify-between gap-2">
+        <div>
+          <h2 class="text-base font-black text-stone-800">🏆 汉字书写荣誉榜 &amp; 家长评星</h2>
+          <p class="text-[11px] font-bold text-stone-500">盲写通关自动提交战报，家长在管理后台可评 1~5 星</p>
+        </div>
+        <button type="button" onclick="closeTrophyModal()" class="w-8 h-8 rounded-full bg-stone-100 text-stone-600 font-black">✕</button>
+      </div>
+      <div id="trophy-modal-body" class="p-4 overflow-y-auto flex-1 flex flex-col gap-3"></div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast-box" class="no-print hidden fixed bottom-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-stone-900/90 text-white text-xs font-extrabold shadow-lg whitespace-nowrap"></div>
+
+  <script type="module" src="/src/pages/chinese/main.ts"></script>
+</body>
+</html>

@@ -1,0 +1,341 @@
+/* WortMeister · Deutsch Rechtschreibung & Diktat styles */
+
+body.diktat-page {
+  font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+@keyframes pulse-ring {
+  0% { transform: scale(0.95); opacity: 0.65; }
+  50% { transform: scale(1.08); opacity: 0.25; }
+  100% { transform: scale(0.95); opacity: 0.65; }
+}
+.animate-pulse-ring {
+  animation: pulse-ring 1.6s infinite ease-in-out;
+}
+
+.font-sas-va {
+  font-family: 'Bad Script', cursive;
+  letter-spacing: 0.03em;
+}
+.font-grund-de {
+  font-family: 'Patrick Hand', cursive;
+  letter-spacing: 0.04em;
+}
+.font-druck-de {
+  font-family: 'Nunito', sans-serif;
+  letter-spacing: 0.03em;
+}
+
+/* 高对比实线四线三格：任意缩放比例与分辨率下均完整显示 4 条线 */
+.de-lineatur-box {
+  position: relative;
+  height: 36px;
+  width: 100%;
+  box-sizing: border-box;
+  border-top: 1.5px solid #94a3b8;
+  border-bottom: 1.5px solid #94a3b8;
+}
+.de-lineatur-box .l-mid-band {
+  position: absolute;
+  top: 10px;
+  left: 0;
+  right: 0;
+  height: 13px;
+  border-top: 1.5px solid #475569;
+  border-bottom: 1.5px solid #475569;
+}
+.de-lineatur-box.lineatur-4 {
+  border-top: none;
+  border-bottom: none;
+}
+.de-lineatur-text {
+  position: relative;
+  z-index: 2;
+  height: 34px;
+  line-height: 33px;
+  padding: 0 6px;
+  white-space: nowrap;
+}
+
+/* ==================== 护眼模式 1：暖纸低蓝光 (Sepia) ==================== */
+body.eye-sepia {
+  background-color: #e6dcc6 !important;
+  color: #3b3022 !important;
+}
+body.eye-sepia #app-container {
+  background-color: #f4ecda !important;
+  border-color: #5c4d3c !important;
+}
+body.eye-sepia #app-header,
+body.eye-sepia #step-indicator,
+body.eye-sepia .surface-card,
+body.eye-sepia .modal-sheet {
+  background-color: #faf3e3 !important;
+  border-color: #dfd1b4 !important;
+  color: #3b3022 !important;
+}
+body.eye-sepia .surface-soft {
+  background-color: #ede2ca !important;
+  border-color: #d9c9a8 !important;
+  color: #4a3c2c !important;
+}
+body.eye-sepia .text-slate-800,
+body.eye-sepia .text-slate-700 {
+  color: #3b3022 !important;
+}
+body.eye-sepia .text-slate-600,
+body.eye-sepia .text-slate-500 {
+  color: #695843 !important;
+}
+body.eye-sepia .text-slate-400 {
+  color: #87745c !important;
+}
+body.eye-sepia .btn-secondary {
+  background-color: #ebe0c7 !important;
+  border-color: #d4c3a1 !important;
+  color: #4a3c2c !important;
+}
+body.eye-sepia .btn-primary-soft {
+  background-color: #2f5fa8 !important;
+  color: #faf6ee !important;
+}
+body.eye-sepia .btn-accent-warm {
+  background-color: #efe2c4 !important;
+  border-color: #d6c299 !important;
+  color: #784f18 !important;
+}
+body.eye-sepia .btn-accent-rose {
+  background-color: #f2deda !important;
+  border-color: #dfb9b2 !important;
+  color: #8f3530 !important;
+}
+body.eye-sepia .de-lineatur-box {
+  border-color: #b5a384 !important;
+}
+body.eye-sepia .de-lineatur-box .l-mid-band {
+  border-color: #877458 !important;
+}
+
+/* ==================== 护眼模式 2：深色暗夜 (Dark) ==================== */
+body.eye-dark {
+  background-color: #0b0f19 !important;
+  color: #cbd5e1 !important;
+}
+body.eye-dark #app-container {
+  background-color: #111827 !important;
+  border-color: #283548 !important;
+}
+body.eye-dark #app-header,
+body.eye-dark #step-indicator,
+body.eye-dark .surface-card,
+body.eye-dark .modal-sheet {
+  background-color: #182234 !important;
+  border-color: #29374f !important;
+  color: #dbe4f0 !important;
+}
+body.eye-dark .surface-soft {
+  background-color: #131c2c !important;
+  border-color: #26344b !important;
+  color: #cbd5e1 !important;
+}
+body.eye-dark .text-slate-800,
+body.eye-dark .text-slate-700 {
+  color: #dce4ee !important;
+}
+body.eye-dark .text-slate-600,
+body.eye-dark .text-slate-500 {
+  color: #94a3b8 !important;
+}
+body.eye-dark .text-slate-400 {
+  color: #7688a1 !important;
+}
+body.eye-dark .bg-brand-50 {
+  background-color: rgba(37, 99, 235, 0.14) !important;
+  border-color: rgba(59, 130, 246, 0.28) !important;
+}
+body.eye-dark .bg-sky-50 {
+  background-color: rgba(14, 165, 233, 0.12) !important;
+  border-color: rgba(56, 189, 248, 0.25) !important;
+}
+body.eye-dark .bg-indigo-50 {
+  background-color: rgba(99, 102, 241, 0.14) !important;
+  border-color: rgba(129, 140, 248, 0.26) !important;
+}
+body.eye-dark .bg-amber-50\/80,
+body.eye-dark .bg-amber-50\/70,
+body.eye-dark .bg-amber-50\/60,
+body.eye-dark .bg-amber-50 {
+  background-color: rgba(217, 119, 6, 0.14) !important;
+  border-color: rgba(245, 158, 11, 0.26) !important;
+}
+body.eye-dark .bg-emerald-50 {
+  background-color: rgba(16, 185, 129, 0.14) !important;
+  border-color: rgba(52, 211, 153, 0.26) !important;
+}
+body.eye-dark .bg-rose-50 {
+  background-color: rgba(225, 29, 72, 0.15) !important;
+  border-color: rgba(244, 63, 94, 0.28) !important;
+}
+body.eye-dark .text-sky-950,
+body.eye-dark .text-indigo-950,
+body.eye-dark .text-amber-950,
+body.eye-dark .text-amber-900,
+body.eye-dark .text-emerald-950 {
+  color: #e2e8f0 !important;
+}
+body.eye-dark .text-sky-800\/90,
+body.eye-dark .text-indigo-800\/80,
+body.eye-dark .text-amber-900\/90,
+body.eye-dark .text-emerald-800 {
+  color: #cbd5e1 !important;
+}
+body.eye-dark .btn-secondary {
+  background-color: #212e44 !important;
+  border-color: #334563 !important;
+  color: #cbd5e1 !important;
+}
+body.eye-dark .btn-primary-soft {
+  background-color: #2563eb !important;
+  color: #eff6ff !important;
+}
+body.eye-dark .btn-accent-warm {
+  background-color: rgba(245, 158, 11, 0.16) !important;
+  border-color: rgba(245, 158, 11, 0.32) !important;
+  color: #fbbf24 !important;
+}
+body.eye-dark .btn-accent-rose {
+  background-color: rgba(244, 63, 94, 0.16) !important;
+  border-color: rgba(244, 63, 94, 0.32) !important;
+  color: #fda4af !important;
+}
+body.eye-dark .btn-accent-indigo {
+  background-color: rgba(99, 102, 241, 0.18) !important;
+  border-color: rgba(129, 140, 248, 0.32) !important;
+  color: #a5b4fc !important;
+}
+body.eye-dark .bg-blue-50 {
+  background-color: rgba(59, 130, 246, 0.2) !important;
+  color: #93c5fd !important;
+  border-color: rgba(59, 130, 246, 0.38) !important;
+}
+body.eye-dark .text-blue-800,
+body.eye-dark .text-blue-700 {
+  color: #93c5fd !important;
+}
+body.eye-dark .text-rose-700,
+body.eye-dark .text-rose-600 {
+  color: #fda4af !important;
+}
+body.eye-dark .de-lineatur-box {
+  border-color: #3a4d6b !important;
+}
+body.eye-dark .de-lineatur-box .l-mid-band {
+  border-color: #5b749c !important;
+}
+body.eye-dark .de-lineatur-text {
+  color: #94a3b8 !important;
+}
+body.eye-dark input,
+body.eye-dark textarea,
+body.eye-dark select {
+  background-color: #131c2c !important;
+  color: #e2e8f0 !important;
+  border-color: #334563 !important;
+}
+
+/* ==================== A4 打印与 PDF 导出 ==================== */
+@page {
+  size: A4 portrait;
+  margin: 10mm 12mm;
+}
+
+@media print {
+  html,
+  body,
+  body.eye-sepia,
+  body.eye-dark {
+    width: 100% !important;
+    min-height: 0 !important;
+    height: auto !important;
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+    color: #000000 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    display: block !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+  #app-container,
+  .no-print {
+    display: none !important;
+  }
+  #print-sheet-container {
+    display: block !important;
+    position: static !important;
+    width: 186mm !important;
+    max-width: 186mm !important;
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+    padding: 0 !important;
+    margin: 0 auto !important;
+    overflow: visible !important;
+  }
+  #print-pages-wrapper {
+    width: 186mm !important;
+    max-width: 186mm !important;
+    background: #ffffff !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    display: block !important;
+  }
+  .a4-page {
+    width: 186mm !important;
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+    box-shadow: none !important;
+    border: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    display: block !important;
+    break-after: page !important;
+    page-break-after: always !important;
+    overflow: visible !important;
+  }
+  .a4-page:last-child {
+    break-after: auto !important;
+    page-break-after: auto !important;
+  }
+  .de-lineatur-box {
+    height: 9.5mm !important;
+    border-top: 0.35mm solid #64748b !important;
+    border-bottom: 0.35mm solid #64748b !important;
+  }
+  .de-lineatur-box .l-mid-band {
+    top: 2.7mm !important;
+    height: 3.6mm !important;
+    border-top: 0.4mm solid #334155 !important;
+    border-bottom: 0.4mm solid #334155 !important;
+  }
+  .de-lineatur-box.lineatur-4 {
+    border-top: none !important;
+    border-bottom: none !important;
+  }
+  .de-lineatur-text {
+    height: 9.2mm !important;
+    line-height: 9.0mm !important;
+    font-size: 19pt !important;
+    color: #94a3b8 !important;
+  }
+  .de-lineatur-text.font-druck-de {
+    font-size: 16.5pt !important;
+  }
+  .pdf-row-pair,
+  .pdf-dict-row {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+}

@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#1a1638" />
+  <link rel="manifest" href="/manifest.json" />
+  <title>Accompanying · 中央家长管理面板</title>
+</head>
+<body class="accompanying-shell pb-16">
+  <div id="toast-container" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-[120] flex flex-col-reverse items-center gap-2 w-[92%] max-w-md pointer-events-none"></div>
+
+  <!-- ==================== 家长安全验证锁（支持 4 位 PIN 密码 + 算术/诗词兜底） ==================== -->
+  <div id="parent-gate-overlay" class="fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="glass-card w-full max-w-sm rounded-3xl p-5 space-y-4 border border-amber-400/40 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h2 id="gate-title" class="font-extrabold text-base text-amber-300 flex items-center gap-1.5">🔐 家长安全验证锁</h2>
+        <a href="/index.html" id="gate-back-link" class="px-2.5 py-1 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold text-slate-300">返回看板</a>
+      </div>
+
+      <div class="flex gap-1.5">
+        <button type="button" onclick="switchGateType('pin')" id="gate-tab-pin" class="hidden flex-1 py-1.5 rounded-xl text-xs font-bold bg-amber-500 text-slate-950">🔑 4位密码</button>
+        <button type="button" onclick="switchGateType('math')" id="gate-tab-math" class="flex-1 py-1.5 rounded-xl text-xs font-bold bg-amber-500 text-slate-950">🧮 进阶算术</button>
+        <button type="button" onclick="switchGateType('chinese')" id="gate-tab-chinese" class="flex-1 py-1.5 rounded-xl text-xs font-bold bg-white/10 text-slate-200">📜 诗词成语</button>
+      </div>
+
+      <div class="pill-surface p-4 rounded-2xl text-center space-y-1.5">
+        <div id="gate-question-hint" class="text-[11px] text-slate-400">请计算下列两位数混合运算：</div>
+        <div id="gate-question-text" class="text-xl font-black text-white tracking-wider">17 × 14 − 39 = ?</div>
+      </div>
+
+      <input id="gate-answer-input" type="text" onkeydown="if(event.key==='Enter') verifyParentGate()" placeholder="输入答案..." class="w-full px-4 py-2.5 rounded-xl bg-slate-900/90 border border-white/15 text-center text-base font-bold text-white focus:outline-none focus:border-amber-400" />
+
+      <div class="flex gap-2">
+        <button type="button" onclick="generateGateQuestion()" id="gate-refresh-btn" class="px-3 py-2.5 rounded-xl bg-white/10 text-xs font-bold text-slate-300">换一题</button>
+        <button type="button" onclick="verifyParentGate()" id="gate-submit-btn" class="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 text-slate-950 font-black text-sm">验证进入后台</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 中央家长管理主面板 ==================== -->
+  <div id="parent-main-panel" class="hidden max-w-2xl mx-auto px-3 sm:px-4 pt-3 space-y-3">
+
+    <!-- 顶部栏（双行自适应，彻底防止德语长文案按钮超界） -->
+    <header class="glass-card rounded-2xl p-3 space-y-2.5">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 min-w-0">
+          <a href="/index.html" class="pill-surface px-2.5 py-1.5 rounded-xl text-xs font-extrabold text-amber-300 hover:bg-white/10 transition shrink-0">
+            ← <span id="ui-back-home">返回看板</span>
+          </a>
+          <div class="min-w-0">
+            <h1 id="ui-page-title" class="font-extrabold text-sm sm:text-base text-white truncate">🛡️ 中央家长管理面板</h1>
+            <p id="ui-room-info" class="text-[11px] text-slate-300 truncate">已绑定空间: ACC-0000</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button type="button" onclick="toggleFullscreenMode()" class="pill-surface px-2.5 py-1.5 rounded-xl text-xs font-bold text-emerald-300" title="全屏切换">⛶</button>
+          <button type="button" onclick="lockParentPanel()" class="pill-surface px-2.5 py-1.5 rounded-xl text-xs font-bold text-rose-300" title="重新锁定">🔒</button>
+          <button type="button" onclick="toggleLang()" class="pill-surface px-2.5 py-1.5 rounded-xl text-xs font-bold text-sky-300">
+            <span id="ui-lang-btn">DE</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between gap-2 pt-1.5 border-t border-white/10">
+        <button type="button" onclick="expandOrCollapseAll(true)" id="ui-expand-all-btn" class="pill-surface px-2.5 py-1.5 rounded-xl text-[11px] font-bold text-slate-300 hover:text-white transition">
+          展开全部
+        </button>
+        <button type="button" onclick="expandOrCollapseAll(false)" id="ui-collapse-all-btn" class="pill-surface px-2.5 py-1.5 rounded-xl text-[11px] font-bold text-slate-300 hover:text-white transition">
+          全部收起
+        </button>
+        <button type="button" onclick="openBulkJsonModal()" class="ml-auto px-3 py-1.5 rounded-xl bg-gradient-to-r from-indigo-500 to-purple-500 text-white text-xs font-extrabold shadow active:scale-95 transition flex items-center gap-1 shrink-0">
+          <span>🤖</span>
+          <span id="ui-bulk-btn">AI 批量配置</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- 1. 待审核申请列表（默认展开，高频操作区） -->
+    <section class="glass-card rounded-2xl p-3.5 border-amber-400/35">
+      <div onclick="toggleSection('sec-pending')" class="flex items-center justify-between gap-2 cursor-pointer select-none">
+        <div class="flex items-center gap-1.5 min-w-0">
+          <span>📋</span>
+          <h2 id="ui-pending-title" class="font-extrabold text-sm text-amber-300 truncate">待审核打卡与兑换申请</h2>
+          <span id="pending-count-badge" class="px-2 py-0.5 rounded-full bg-rose-500 text-white text-[11px] font-black shrink-0">0</span>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button type="button" onclick="event.stopPropagation(); reloadFromCloud()" class="text-[11px] text-sky-300 hover:underline font-bold" id="ui-refresh-btn">刷新云端</button>
+          <span id="chev-sec-pending" class="text-xs text-slate-400 transition-transform">▲</span>
+        </div>
+      </div>
+      <div id="sec-pending" class="mt-3 space-y-2">
+        <div id="pending-list" class="space-y-2"></div>
+      </div>
+    </section>
+
+    <!-- 2. 限时习惯挑战营 & Home Assistant（默认折叠） -->
+    <section class="glass-card rounded-2xl p-3.5 border-orange-400/35">
+      <div onclick="toggleSection('sec-challenge')" class="flex items-center justify-between gap-2 cursor-pointer select-none">
+        <div class="flex items-center gap-1.5 min-w-0">
+          <span>🎒</span>
+          <h2 id="ui-ch-admin-title" class="font-extrabold text-sm text-orange-300 truncate">限时习惯挑战营 &amp; Home Assistant</h2>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <span id="ch-status-pill" class="px-2 py-0.5 rounded-full bg-white/10 text-slate-300 text-[10px] font-bold">已关闭</span>
+          <span id="chev-sec-challenge" class="text-xs text-slate-400 transition-transform">▼</span>
+        </div>
+      </div>
+
+      <div id="sec-challenge" class="hidden mt-3 pt-3 border-t border-white/10 space-y-3">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <button type="button" id="btn-toggle-challenge-active" onclick="toggleChallengeActive()" class="px-3 py-1.5 rounded-xl bg-white/10 text-slate-300 text-xs font-black transition">
+            🔒 已关闭 (点击开启)
+          </button>
+          <div class="flex items-center gap-1.5">
+            <a href="/challenge.html" id="ui-ch-preview-btn" class="px-2.5 py-1.5 rounded-xl bg-amber-500/20 border border-amber-400/40 text-amber-200 text-xs font-bold">
+              孩子页 ➔
+            </a>
+            <button type="button" onclick="openHaYamlModal()" id="ui-ch-ha-btn" class="px-2.5 py-1.5 rounded-xl bg-sky-500/20 border border-sky-400/40 text-sky-300 text-xs font-bold">
+              🏠 HA 接入
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <div>
+            <label id="ui-ch-name-zh-lbl" class="block text-[11px] text-slate-300 mb-1">特训营名称 (中文)</label>
+            <input id="ch-title-zh" type="text" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-white/15 text-xs text-white" />
+          </div>
+          <div>
+            <label id="ui-ch-name-de-lbl" class="block text-[11px] text-slate-300 mb-1">特训营名称 (Deutsch)</label>
+            <input id="ch-title-de" type="text" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-white/15 text-xs text-white" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2">
+          <div>
+            <label id="ui-ch-days-lbl" class="block text-[11px] text-slate-300 mb-1">挑战周期</label>
+            <select id="ch-total-days" class="w-full px-2.5 py-2 rounded-xl bg-slate-950 border border-white/15 text-xs text-white">
+              <option value="21" id="opt-ch-21">21 天 (3周)</option>
+              <option value="28" id="opt-ch-28">28 天 (4周)</option>
+              <option value="35" id="opt-ch-35">35 天 (5周)</option>
+            </select>
+          </div>
+          <div>
+            <label id="ui-ch-pts-lbl" class="block text-[11px] text-slate-300 mb-1">加速金币/日</label>
+            <input id="ch-daily-pts" type="number" min="1" max="100" value="5" class="w-full px-2.5 py-2 rounded-xl bg-slate-950 border border-white/15 text-center text-xs text-amber-300 font-bold" />
+          </div>
+          <div>
+            <label id="ui-ch-xp-lbl" class="block text-[11px] text-slate-300 mb-1">加速 XP/日</label>
+            <input id="ch-daily-xp" type="number" min="1" max="200" value="10" class="w-full px-2.5 py-2 rounded-xl bg-slate-950 border border-white/15 text-center text-xs text-sky-300 font-bold" />
+          </div>
+        </div>
+
+        <div class="pill-surface rounded-2xl p-3 flex items-center justify-between gap-2">
+          <div>
+            <div id="ui-ch-prog-lbl" class="text-[11px] text-slate-400">当前累计完成天数</div>
+            <div id="ch-progress-stat" class="text-sm font-black text-emerald-300 mt-0.5">0 / 21 天</div>
+          </div>
+          <button type="button" id="ui-ch-toggle-today" onclick="adminToggleChallengeToday()" class="px-3 py-2 rounded-xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 text-xs font-extrabold">
+            ✅ 补签/撤销今日
+          </button>
+        </div>
+
+        <div class="space-y-2 pt-1 border-t border-white/10">
+          <div class="flex items-center justify-between">
+            <span id="ch-chk-form-title" class="text-xs font-bold text-amber-300">➕ 添加 / 修改睡前整理检查项</span>
+            <button type="button" id="btn-cancel-edit-chk" onclick="resetCheckItemForm()" class="hidden text-xs text-slate-400 underline">取消编辑</button>
+          </div>
+          <div class="grid grid-cols-12 gap-1.5">
+            <input id="ch-chk-icon-input" type="text" value="✏️" maxlength="4" class="col-span-2 px-2 py-2 rounded-xl bg-slate-950 border border-white/15 text-center text-sm" />
+            <input id="ch-chk-zh-input" type="text" placeholder="中文检查项" class="col-span-5 px-2.5 py-2 rounded-xl bg-slate-950 border border-white/15 text-xs text-white" />
+            <input id="ch-chk-de-input" type="text" placeholder="Deutsch" class="col-span-5 px-2.5 py-2 rounded-xl bg-slate-950 border border-white/15 text-xs text-white" />
+          </div>
+          <button type="button" id="btn-save-ch-chk" onclick="saveChallengeCheckItem()" class="w-full py-2 rounded-xl bg-amber-500/25 border border-amber-400/40 text-amber-200 font-bold text-xs">
+            添加到检查清单
+          </button>
+          <div id="admin-ch-checklist" class="space-y-1.5 max-h-44 overflow-y-auto"></div>
+        </div>
+
+        <div class="flex gap-2 pt-1">
+          <button type="button" id="ui-ch-reset-btn" onclick="resetChallengeCycle()" class="px-3.5 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-bold text-slate-200">
+            🔄 开启新一轮
+          </button>
+          <button type="button" id="ui-ch-save-btn" onclick="saveChallengeConfig()" class="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-orange-400 to-amber-500 text-slate-950 font-black text-xs shadow">
+            💾 保存配置并同步云端
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. 学科学习记录批改与云端排行榜开关（默认折叠） -->
+    <section class="glass-card rounded-2xl p-3.5 border-sky-400/35">
+      <div onclick="toggleSection('sec-subjects')" class="flex items-center justify-between gap-2 cursor-pointer select-none">
+        <div class="flex items-center gap-1.5 min-w-0">
+          <span>🎓</span>
+          <h2 id="ui-subjects-panel-title" class="font-extrabold text-sm text-sky-300 truncate">学科记录补评星级与云端排行</h2>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <span id="subjects-unrated-badge" class="px-2 py-0.5 rounded-full bg-white/10 text-slate-300 text-[10px] font-bold">0 待评</span>
+          <span id="chev-sec-subjects" class="text-xs text-slate-400 transition-transform">▼</span>
+        </div>
+      </div>
+
+      <div id="sec-subjects" class="hidden mt-3 pt-3 border-t border-white/10 space-y-4">
+        <div class="space-y-2">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <h3 id="ui-math-logs-title" class="font-extrabold text-xs text-sky-300">🧮 数学探险岛自查记录</h3>
+            <div class="flex items-center gap-1.5">
+              <button type="button" id="btn-toggle-math-lb" onclick="toggleMathLeaderboardOptIn()" class="px-2.5 py-1 rounded-lg text-[11px] font-black bg-white/10 text-slate-300">🔒 本机</button>
+              <button type="button" onclick="clearRatedMathLogs()" id="ui-clear-math-btn" class="px-2 py-1 rounded-lg bg-rose-500/20 text-rose-200 text-[11px] font-bold">🧹 清理已评</button>
+            </div>
+          </div>
+          <div id="math-logs-list" class="space-y-2"></div>
+        </div>
+
+        <div class="space-y-2 pt-3 border-t border-white/10">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <h3 id="ui-diktat-logs-title" class="font-extrabold text-xs text-indigo-300">✍️ 德语听写学习记录</h3>
+            <div class="flex items-center gap-1.5">
+              <button type="button" id="btn-toggle-leaderboard" onclick="toggleDiktatLeaderboardOptIn()" class="px-2.5 py-1 rounded-lg text-[11px] font-black bg-white/10 text-slate-300">🔒 本机</button>
+              <button type="button" onclick="clearRatedDiktatLogs()" id="ui-clear-rated-btn" class="px-2 py-1 rounded-lg bg-rose-500/20 text-rose-200 text-[11px] font-bold">🧹 清理已评</button>
+            </div>
+          </div>
+          <div id="diktat-logs-list" class="space-y-2"></div>
+        </div>
+
+        <div class="space-y-2 pt-3 border-t border-white/10">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <h3 id="ui-hanzi-logs-title" class="font-extrabold text-xs text-teal-300">🀄 中文笔顺书写记录</h3>
+            <div class="flex items-center gap-1.5">
+              <button type="button" id="btn-toggle-hanzi-lb" onclick="toggleHanziLeaderboardOptIn()" class="px-2.5 py-1 rounded-lg text-[11px] font-black bg-white/10 text-slate-300">🔒 本机</button>
+              <button type="button" onclick="clearRatedHanziLogs()" id="ui-clear-hanzi-btn" class="px-2 py-1 rounded-lg bg-rose-500/20 text-rose-200 text-[11px] font-bold">🧹 清理已评</button>
+            </div>
+          </div>
+          <div id="hanzi-logs-list" class="space-y-2"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. 金币余额与累计 XP 修正（默认折叠） -->
+    <section class="glass-card rounded-2xl p-3.5 border-emerald-400/35">
+      <div onclick="toggleSection('sec-adjust')" class="flex items-center justify-between gap-2 cursor-pointer select-none">
+        <div class="flex items-center gap-1.5 min-w-0">
+          <span>⚖️</span>
+          <h2 id="ui-adjust-title" class="font-extrabold text-sm text-emerald-300 truncate">金币余额与累计 XP 修正</h2>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <span id="currency-badge" class="pill-surface px-2 py-0.5 rounded-lg text-[11px] font-black text-amber-300">🔮 0</span>
+          <span id="chev-sec-adjust" class="text-xs text-slate-400 transition-transform">▼</span>
+        </div>
+      </div>
+
+      <div id="sec-adjust" class="hidden mt-3 pt-3 border-t border-white/10 space-y-3">
+        <div class="grid grid-cols-2 gap-3">
+          <div class="pill-surface rounded-2xl p-3 space-y-2">
+            <div class="flex items-center justify-between">
+              <label id="ui-bal-label" class="text-[11px] font-bold text-slate-300">当前金币余额</label>
+              <div class="flex gap-1">
+                <button type="button" onclick="nudgeValue('balance', -10)" class="px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-300 text-[10px] font-black">-10</button>
+                <button type="button" onclick="nudgeValue('balance', 10)" class="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[10px] font-black">+10</button>
+              </div>
+            </div>
+            <input id="input-balance" type="number" min="0" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-white/15 text-sm font-black text-amber-300 focus:outline-none focus:border-amber-400" />
+          </div>
+
+          <div class="pill-surface rounded-2xl p-3 space-y-2">
+            <div class="flex items-center justify-between">
+              <label id="ui-xp-label" class="text-[11px] font-bold text-slate-300">累计成长 XP</label>
+              <div class="flex gap-1">
+                <button type="button" onclick="nudgeValue('xp', -10)" class="px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-300 text-[10px] font-black">-10</button>
+                <button type="button" onclick="nudgeValue('xp', 10)" class="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[10px] font-black">+10</button>
+              </div>
+            </div>
+            <input id="input-xp" type="number" min="0" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-white/15 text-sm font-black text-sky-300 focus:outline-none focus:border-sky-400" />
+          </div>
+        </div>
+
+        <div class="flex gap-2">
+          <input id="input-adjust-reason" type="text" placeholder="备注原因（可选）" class="flex-1 px-3 py-2 rounded-xl bg-slate-950/90 border border-white/15 text-xs text-white focus:outline-none focus:border-emerald-400" />
+          <button type="button" onclick="saveBalanceAndXp()" id="ui-save-adjust-btn" class="px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-400 to-teal-500 text-slate-950 font-black text-xs shrink-0 active:scale-95 transition">
+            保存修正并同步
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. 孩子档案、4位安全密码与进化门槛（默认折叠） -->
+    <section class="glass-card rounded-2xl p-3.5 border-amber-400/25">
+      <div onclick="toggleSection('sec-profile')" class="flex items-center justify-between gap-2 cursor-pointer select-none">
+        <div class="flex items-center gap-1.5 min-w-0">
+          <span>👤</span>
+          <h2 id="ui-profile-title" class="font-extrabold text-sm text-sky-300 truncate">孩子档案、4位安全密码与进化门槛</h2>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <span id="pin-status-badge" class="px-2 py-0.5 rounded-full bg-white/10 text-slate-300 text-[10px] font-bold">算术锁</span>
+          <span id="chev-sec-profile" class="text-xs text-slate-400 transition-transform">▼</span>
+        </div>
+      </div>
+
+      <div id="sec-profile" class="hidden mt-3 pt-3 border-t border-white/10 space-y-3">
+        <div class="pill-surface rounded-2xl p-3 space-y-2 border border-amber-400/30">
+          <div class="flex items-center justify-between">
+            <label id="ui-pin-lbl" class="text-xs font-extrabold text-amber-300">🔑 家长管理台 4 位数字密码（云端同步）</label>
+            <button type="button" id="btn-clear-pin" onclick="clearParentPin()" class="hidden text-[11px] text-rose-300 hover:underline font-bold">清除密码</button>
+          </div>
+          <div class="flex gap-2">
+            <input id="input-parent-pin" type="password" inputmode="numeric" maxlength="4" pattern="[0-9]*" placeholder="输入4位数字 (留空不设密码)" class="flex-1 px-3 py-2 rounded-xl bg-slate-950 border border-white/15 text-xs font-mono tracking-widest text-white" />
+            <button type="button" onclick="saveParentPin()" id="ui-save-pin-btn" class="px-4 py-2 rounded-xl bg-amber-500 text-slate-950 font-black text-xs shrink-0">
+              设置密码
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label id="ui-name-lbl" class="block text-[11px] text-slate-300 mb-1">孩子昵称</label>
+            <div class="flex gap-1.5">
+              <input id="input-child-name" type="text" class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-slate-950 border border-white/15 text-xs text-white" />
+              <button type="button" onclick="saveChildProfile()" id="ui-save-name-btn" class="px-3.5 py-2 rounded-xl bg-amber-500 text-slate-950 font-bold text-xs shrink-0">保存</button>
+            </div>
+          </div>
+          <div>
+            <label id="ui-relic-lbl" class="block text-[11px] text-slate-300 mb-1">圣物激活可用次数</label>
+            <div class="flex gap-1.5">
+              <input id="input-relic-uses" type="number" min="1" max="30" class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-slate-950 border border-white/15 text-xs text-white" />
+              <button type="button" onclick="saveRelicMaxUses()" id="ui-save-relic-btn" class="px-3.5 py-2 rounded-xl bg-sky-500 text-slate-950 font-bold text-xs shrink-0">应用</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="pt-2 border-t border-white/10 space-y-2">
+          <div class="flex items-center justify-between">
+            <h3 id="ui-thresholds-title" class="font-extrabold text-xs text-amber-300">🎚️ 各成长阶段所需 XP 门槛</h3>
+            <button type="button" onclick="saveStageThresholds()" id="ui-save-th-btn" class="px-3 py-1 rounded-xl bg-amber-500 text-slate-950 font-bold text-xs">保存门槛</button>
+          </div>
+          <div id="admin-stage-thresholds" class="grid grid-cols-3 gap-2"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. 打卡任务配置（默认折叠） -->
+    <section class="glass-card rounded-2xl p-3.5">
+      <div onclick="toggleSection('sec-tasks')" class="flex items-center justify-between gap-2 cursor-pointer select-none">
+        <div class="flex items-center gap-1.5 min-w-0">
+          <span>⚔️</span>
+          <h2 id="task-form-title" class="font-extrabold text-sm text-emerald-300 truncate">打卡任务管理</h2>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <span id="tasks-count-pill" class="px-2 py-0.5 rounded-full bg-white/10 text-slate-300 text-[10px] font-bold">0</span>
+          <span id="chev-sec-tasks" class="text-xs text-slate-400 transition-transform">▼</span>
+        </div>
+      </div>
+
+      <div id="sec-tasks" class="hidden mt-3 pt-3 border-t border-white/10 space-y-2.5">
+        <div class="flex justify-end">
+          <button type="button" id="btn-cancel-edit-task" onclick="resetTaskForm()" class="hidden text-xs text-slate-400 underline">取消编辑</button>
+        </div>
+        <div class="grid grid-cols-12 gap-1.5">
+          <input id="task-icon-input" type="text" value="⭐" maxlength="4" class="col-span-2 px-2 py-2 rounded-xl bg-slate-950 border border-white/15 text-center text-sm" />
+          <input id="task-zh-input" type="text" placeholder="中文任务名" class="col-span-4 px-2.5 py-2 rounded-xl bg-slate-950 border border-white/15 text-xs text-white" />
+          <input id="task-de-input" type="text" placeholder="Deutsch" class="col-span-4 px-2.5 py-2 rounded-xl bg-slate-950 border border-white/15 text-xs text-white" />
+          <input id="task-pts-input" type="number" value="6" min="1" max="100" class="col-span-2 px-2 py-2 rounded-xl bg-slate-950 border border-white/15 text-center text-xs text-amber-300 font-bold" />
+        </div>
+
+        <div class="space-y-2">
+          <select id="task-freq-type" onchange="onFreqTypeChange()" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-white/15 text-xs text-white">
+            <option value="daily" id="opt-freq-daily">每日重复 / Täglich</option>
+            <option value="weekly" id="opt-freq-weekly">每周重复 / Wöchentlich</option>
+            <option value="monthly" id="opt-freq-monthly">每月重复 / Monatlich</option>
+          </select>
+
+          <div id="freq-daily-box" class="flex items-center gap-2 text-xs text-slate-300">
+            <span id="ui-freq-day-lbl">每天</span>
+            <input id="task-daily-limit" type="number" value="1" min="1" max="10" class="w-14 px-2 py-1.5 rounded-lg bg-slate-950 border border-white/15 text-center text-white" />
+            <span id="ui-freq-times-lbl">次 · 间隔</span>
+            <input id="task-cooldown-hours" type="number" value="0" min="0" max="24" class="w-14 px-2 py-1.5 rounded-lg bg-slate-950 border border-white/15 text-center text-white" />
+            <span id="ui-freq-hrs-lbl">小时</span>
+          </div>
+
+          <div id="freq-weekly-box" class="hidden space-y-1">
+            <div id="weekly-days-picker" class="grid grid-cols-7 gap-1"></div>
+          </div>
+
+          <div id="freq-monthly-box" class="hidden space-y-1.5">
+            <button type="button" onclick="toggleMonthlyDatesDrawer()" class="w-full px-3 py-1.5 rounded-xl bg-slate-950 border border-white/15 text-left text-xs text-sky-300 flex items-center justify-between">
+              <span id="monthly-selected-summary">1.</span>
+              <span>▼</span>
+            </button>
+            <div id="monthly-dates-grid" class="hidden grid grid-cols-7 gap-1 p-2 rounded-xl bg-slate-950/90 border border-white/10"></div>
+          </div>
+        </div>
+
+        <button type="button" id="btn-save-task" onclick="saveTaskItem()" class="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs">添加到任务列表</button>
+        <div id="admin-tasks-list" class="space-y-1.5 max-h-56 overflow-y-auto pt-1"></div>
+      </div>
+    </section>
+
+    <!-- 7. 许愿奖励与自律扣分配置（合并为一 card 默认折叠） -->
+    <section class="glass-card rounded-2xl p-3.5 border-pink-400/25">
+      <div onclick="toggleSection('sec-rewards-penalties')" class="flex items-center justify-between gap-2 cursor-pointer select-none">
+        <div class="flex items-center gap-1.5 min-w-0">
+          <span>🎁</span>
+          <h2 id="ui-rw-pen-title" class="font-extrabold text-sm text-pink-300 truncate">许愿奖励 &amp; 自律扣分规则</h2>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <span id="rw-pen-count-pill" class="px-2 py-0.5 rounded-full bg-white/10 text-slate-300 text-[10px] font-bold">0 / 0</span>
+          <span id="chev-sec-rewards-penalties" class="text-xs text-slate-400 transition-transform">▼</span>
+        </div>
+      </div>
+
+      <div id="sec-rewards-penalties" class="hidden mt-3 pt-3 border-t border-white/10 space-y-4">
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <h3 id="reward-form-title" class="font-extrabold text-xs text-pink-300">🎁 许愿宝库奖励</h3>
+            <button type="button" id="btn-cancel-edit-reward" onclick="resetRewardForm()" class="hidden text-xs text-slate-400 underline">取消编辑</button>
+          </div>
+          <div class="grid grid-cols-12 gap-1.5">
+            <input id="reward-icon-input" type="text" value="🍦" maxlength="4" class="col-span-2 px-2 py-2 rounded-xl bg-slate-950 border border-white/15 text-center text-sm" />
+            <input id="reward-zh-input" type="text" placeholder="中文奖励" class="col-span-4 px-2.5 py-2 rounded-xl bg-slate-950 border border-white/15 text-xs text-white" />
+            <input id="reward-de-input" type="text" placeholder="Deutsch" class="col-span-4 px-2.5 py-2 rounded-xl bg-slate-950 border border-white/15 text-xs text-white" />
+            <input id="reward-cost-input" type="number" value="50" min="1" max="9999" class="col-span-2 px-2 py-2 rounded-xl bg-slate-950 border border-white/15 text-center text-xs text-pink-300 font-bold" />
+          </div>
+          <button type="button" id="btn-save-reward" onclick="saveRewardItem()" class="w-full py-2 rounded-xl bg-pink-500 hover:bg-pink-400 text-slate-950 font-black text-xs">添加到许愿宝库</button>
+          <div id="admin-rewards-list" class="space-y-1.5 max-h-44 overflow-y-auto"></div>
+        </div>
+
+        <div class="space-y-2 pt-3 border-t border-white/10">
+          <div class="flex items-center justify-between">
+            <h3 id="penalty-form-title" class="font-extrabold text-xs text-rose-300">⚡ 自律警钟扣分项</h3>
+            <button type="button" id="btn-cancel-edit-penalty" onclick="resetPenaltyForm()" class="hidden text-xs text-slate-400 underline">取消编辑</button>
+          </div>
+          <div class="grid grid-cols-12 gap-1.5">
+            <input id="penalty-icon-input" type="text" value="⚡" maxlength="4" class="col-span-2 px-2 py-2 rounded-xl bg-slate-950 border border-white/15 text-center text-sm" />
+            <input id="penalty-zh-input" type="text" placeholder="中文规则" class="col-span-4 px-2.5 py-2 rounded-xl bg-slate-950 border border-white/15 text-xs text-white" />
+            <input id="penalty-de-input" type="text" placeholder="Deutsch" class="col-span-4 px-2.5 py-2 rounded-xl bg-slate-950 border border-white/15 text-xs text-white" />
+            <input id="penalty-cost-input" type="number" value="10" min="1" max="500" class="col-span-2 px-2 py-2 rounded-xl bg-slate-950 border border-white/15 text-center text-xs text-rose-300 font-bold" />
+          </div>
+          <button type="button" id="btn-save-penalty" onclick="savePenaltyItem()" class="w-full py-2 rounded-xl bg-rose-500 hover:bg-rose-400 text-white font-black text-xs">添加到警钟规则</button>
+          <div id="admin-penalties-list" class="space-y-1.5 max-h-44 overflow-y-auto"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 8. 云端快照恢复、数据迁移与 KV 压缩（默认折叠） -->
+    <section class="glass-card rounded-2xl p-3.5 border-indigo-400/25">
+      <div onclick="toggleSection('sec-backup')" class="flex items-center justify-between gap-2 cursor-pointer select-none">
+        <div class="flex items-center gap-1.5 min-w-0">
+          <span>🕰️</span>
+          <h2 id="ui-backup-title" class="font-extrabold text-sm text-indigo-300 truncate">云端历史快照、存档码与 KV 空间压缩</h2>
+        </div>
+        <span id="chev-sec-backup" class="text-xs text-slate-400 transition-transform shrink-0">▼</span>
+      </div>
+
+      <div id="sec-backup" class="hidden mt-3 pt-3 border-t border-white/10 space-y-2.5">
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <button type="button" onclick="openHistoryModal()" id="ui-history-btn" class="px-3 py-2 rounded-xl bg-indigo-500/25 border border-indigo-400/40 text-indigo-200 text-xs font-bold shrink-0">🕰️ 云端历史快照</button>
+          <a href="/migrate.html" id="ui-migrate-btn" class="px-3 py-2 rounded-xl bg-amber-500/20 border border-amber-400/40 text-amber-200 text-xs font-bold shrink-0">📦 数据迁移助手</a>
+          <button type="button" onclick="exportSaveCode()" id="ui-copy-code-btn" class="px-3 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-bold shrink-0">📋 复制存档码</button>
+        </div>
+
+        <div class="flex items-center gap-1.5">
+          <input id="import-code-input" type="text" placeholder="粘贴存档码恢复..." class="flex-1 min-w-0 px-2.5 py-2 rounded-xl bg-slate-950 border border-white/15 text-xs text-white" />
+          <button type="button" onclick="importSaveCode()" id="ui-restore-code-btn" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shrink-0">📥 恢复</button>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-white/10 flex-wrap">
+          <button type="button" onclick="pruneKvStorage()" id="ui-prune-kv-btn" class="px-3 py-1.5 rounded-xl bg-indigo-900/70 border border-indigo-400/40 text-indigo-200 text-xs font-bold shrink-0">🧹 压缩 KV 空间（含旧快照）</button>
+          <button type="button" onclick="resetProgressOnly()" id="ui-reset-zero-btn" class="px-3 py-1.5 rounded-xl bg-rose-900/70 border border-rose-500/40 text-rose-200 text-xs font-bold shrink-0">一键清零</button>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- ==================== 弹窗 1：AI 批量配置 JSON 导入 / 导出中心 ==================== -->
+  <div id="bulk-json-modal" onclick="if(event.target===this) closeBulkJsonModal()" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+    <div class="glass-card w-full max-w-xl max-h-[90vh] rounded-3xl flex flex-col overflow-hidden border border-indigo-400/40 shadow-2xl">
+      <div class="px-4 py-3.5 border-b border-white/10 flex items-center justify-between bg-slate-950/60 shrink-0">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="text-lg shrink-0">🤖</span>
+          <div class="min-w-0">
+            <h3 id="ui-bulk-modal-title" class="font-extrabold text-sm sm:text-base text-indigo-300 truncate">AI 批量配置</h3>
+            <p id="ui-bulk-modal-sub" class="text-[11px] text-slate-400 truncate">复制通用提示词生成 JSON</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeBulkJsonModal()" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white font-bold shrink-0">✕</button>
+      </div>
+
+      <div class="p-4 overflow-y-auto space-y-3.5">
+        <div class="rounded-2xl bg-indigo-950/50 border border-indigo-400/30 p-3 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span id="ui-prompt-box-title" class="text-xs font-bold text-indigo-200">第 1 步：复制提示词</span>
+            <button type="button" onclick="copyParentAiPrompt()" id="ui-copy-prompt-btn" class="px-3 py-1.5 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white font-black text-xs shadow active:scale-95 transition shrink-0">
+              📋 复制 AI 提示词
+            </button>
+          </div>
+          <p id="ui-prompt-box-desc" class="text-[11px] text-slate-300 leading-relaxed">
+            粘贴给 ChatGPT / Gemini / 豆包，补充家庭需求即可生成含任务、奖励、规则及特训营清单的 JSON。
+          </p>
+        </div>
+
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <label id="ui-json-area-label" class="text-xs font-bold text-slate-200">第 2 步：JSON 数据</label>
+            <div class="flex items-center gap-1.5">
+              <button type="button" onclick="exportRulesJsonToBox()" id="ui-export-rules-btn" class="px-2.5 py-1 rounded-lg bg-cyan-500/20 border border-cyan-400/40 text-cyan-300 text-[11px] font-bold">
+                📤 导出当前
+              </button>
+              <button type="button" onclick="copyRulesJsonFromBox()" id="ui-copy-json-btn" class="px-2.5 py-1 rounded-lg bg-white/10 text-slate-200 text-[11px] font-bold">
+                复制
+              </button>
+            </div>
+          </div>
+          <textarea id="bulk-json-textarea" rows="8" class="w-full p-3 rounded-2xl bg-slate-950/95 border border-white/15 text-xs text-emerald-300 font-mono leading-relaxed focus:outline-none focus:border-indigo-400"></textarea>
+        </div>
+
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 pt-1">
+          <select id="bulk-import-mode" class="px-3 py-2.5 rounded-xl bg-slate-950 border border-white/15 text-xs text-white font-bold">
+            <option value="merge" id="opt-mode-merge">智能合并（推荐）</option>
+            <option value="replace" id="opt-mode-replace">全量替换</option>
+          </select>
+
+          <button type="button" onclick="applyBulkJsonImport()" id="ui-apply-bulk-btn" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-400 to-teal-500 text-slate-950 font-black text-xs sm:text-sm shadow-lg active:scale-95 transition">
+            ✅ 解析并同步云端
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 弹窗 2：Home Assistant 自动化 YAML 导出 ==================== -->
+  <div id="ha-yaml-modal" onclick="if(event.target===this) closeHaYamlModal()" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="glass-card w-full max-w-lg max-h-[90vh] rounded-3xl flex flex-col overflow-hidden border border-sky-400/40 shadow-2xl">
+      <div class="px-4 py-3.5 border-b border-white/10 flex items-center justify-between bg-slate-950/60 shrink-0">
+        <h3 id="ui-ha-modal-title" class="font-extrabold text-sm text-sky-300">🏠 Home Assistant YAML</h3>
+        <button type="button" onclick="closeHaYamlModal()" class="w-8 h-8 rounded-full bg-white/10 text-white font-bold">✕</button>
+      </div>
+      <div class="p-4 overflow-y-auto space-y-3 text-xs">
+        <textarea id="ha-yaml-textarea" rows="12" readonly class="w-full p-3 rounded-2xl bg-slate-950 border border-white/15 text-[11px] text-emerald-300 font-mono leading-relaxed"></textarea>
+        <button type="button" onclick="copyHaYaml()" id="ui-copy-ha-btn" class="w-full py-2.5 rounded-xl bg-sky-500 text-slate-950 font-black text-xs">📋 复制 YAML 代码</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 弹窗 3：云端历史快照回滚恢复 ==================== -->
+  <div id="history-modal" onclick="if(event.target===this) closeHistoryModal()" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="glass-card w-full max-w-lg max-h-[88vh] rounded-3xl flex flex-col overflow-hidden border border-indigo-400/40 shadow-2xl">
+      <div class="px-4 py-3.5 border-b border-white/10 flex items-center justify-between bg-slate-950/60 shrink-0">
+        <div>
+          <h3 id="ui-hist-modal-title" class="font-extrabold text-sm text-indigo-300">🕰️ 云端历史状态快照（最近10次）</h3>
+          <p id="ui-hist-modal-sub" class="text-[11px] text-slate-400">支持全量回滚或仅恢复打卡任务清单</p>
+        </div>
+        <button type="button" onclick="closeHistoryModal()" class="w-8 h-8 rounded-full bg-white/10 text-white font-bold">✕</button>
+      </div>
+      <div class="px-4 pt-3 flex items-center justify-between gap-2">
+        <button type="button" onclick="createManualCloudSnapshot()" id="ui-create-snap-btn" class="px-3 py-1.5 rounded-xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 text-xs font-extrabold">
+          📸 立即拍摄当前快照
+        </button>
+        <button type="button" onclick="pruneKvStorage()" id="ui-hist-prune-btn" class="px-3 py-1.5 rounded-xl bg-rose-500/20 border border-rose-400/40 text-rose-200 text-xs font-bold">
+          🧹 压缩旧快照
+        </button>
+      </div>
+      <div id="history-snapshots-list" class="p-4 overflow-y-auto space-y-2.5 text-xs"></div>
+    </div>
+  </div>
+
+  <script type="module" src="/src/pages/parent/main.ts"></script>
+</body>
+</html>

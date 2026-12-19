@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#1a1638" />
+  <link rel="manifest" href="/manifest.json" />
+  <title>Accompanying · 每日冒险打卡与宝库</title>
+</head>
+<body class="accompanying-shell pb-16 overflow-x-hidden">
+  <!-- 置顶 Toast 提示容器 -->
+  <div id="toast-container" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-[120] flex flex-col-reverse items-center gap-2 w-[92%] max-w-md pointer-events-none"></div>
+
+  <div class="max-w-xl mx-auto px-3 sm:px-4 pt-3 space-y-3">
+
+    <!-- 1. 顶部导航与快捷控制栏 -->
+    <header class="glass-card rounded-2xl p-3 flex flex-col gap-2.5">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 min-w-0">
+          <a href="/index.html" class="pill-surface px-3 py-2 rounded-xl text-xs font-extrabold text-amber-300 hover:bg-white/10 transition shrink-0">
+            ← <span id="ui-back-home">看板</span>
+          </a>
+          <div id="header-emblem" class="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center text-lg shadow-md shrink-0">🐉</div>
+          <div class="min-w-0">
+            <h1 id="app-main-title" class="font-extrabold text-sm sm:text-base text-amber-300 truncate">驯龙小勇士</h1>
+            <p id="app-sub-greeting" class="text-[11px] text-slate-300 truncate">小勇士 · 今日任务加油！</p>
+          </div>
+        </div>
+
+        <div class="pill-surface px-3 py-1 rounded-xl flex items-center gap-1.5 shrink-0">
+          <span id="currency-icon" class="text-base">🔮</span>
+          <div class="leading-tight">
+            <div id="currency-name-label" class="text-[9px] text-slate-400">龙珠余额</div>
+            <div id="currency-balance" class="text-sm font-black text-amber-400">0</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between gap-1.5 flex-wrap">
+        <button type="button" id="btn-cycle-theme" class="pill-surface hover:border-amber-400/60 active:scale-95 transition px-2.5 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1 text-amber-300">
+          <span id="theme-switch-icon">⚡</span>
+          <span id="theme-switch-label">切换主题</span>
+        </button>
+
+        <button type="button" id="btn-toggle-lang" class="pill-surface hover:border-sky-400/60 active:scale-95 transition px-2.5 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1 text-sky-300">
+          <span>🌐</span>
+          <span id="lang-label">中文 / DE</span>
+        </button>
+
+        <button type="button" id="btn-toggle-sound" class="pill-surface hover:border-emerald-400/60 active:scale-95 transition px-2.5 py-1.5 rounded-xl text-xs font-bold text-emerald-300">
+          <span id="sound-toggle-icon">🔊</span>
+        </button>
+
+        <a href="/parent.html" class="pill-surface hover:border-rose-400/60 active:scale-95 transition px-2.5 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1 text-slate-200 relative">
+          <span>🔒</span>
+          <span id="btn-parent-text">家长后台</span>
+          <span id="pending-badge-dot" class="hidden -top-1.5 -right-1.5 absolute min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-extrabold flex items-center justify-center shadow">0</span>
+        </a>
+      </div>
+    </header>
+
+    <!-- 2. 核心伙伴高清 SVG 成长舞台 -->
+    <section class="glass-card rounded-3xl p-4 relative overflow-hidden">
+      <div class="flex items-center justify-between gap-2 mb-2">
+        <div class="flex items-center gap-1.5">
+          <span id="stage-badge" class="px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-300 text-xs font-extrabold">阶段 1 / 9</span>
+          <button type="button" id="btn-open-gallery" class="pill-surface hover:border-sky-400/50 active:scale-95 transition px-2.5 py-1 rounded-full text-xs font-bold text-sky-300 flex items-center gap-1">
+            <span>📖</span>
+            <span id="btn-gallery-text">成长图鉴</span>
+          </button>
+        </div>
+        <div id="stage-multiplier-pill" class="hidden px-2.5 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-[11px] font-extrabold">
+          ✨ 1.1x
+        </div>
+      </div>
+
+      <div class="relative w-full max-w-[240px] mx-auto my-1 aspect-square rounded-2xl bg-slate-950/45 border border-white/10 flex items-center justify-center shadow-inner cursor-pointer select-none" id="stage-canvas-wrapper">
+        <div id="partner-svg-stage" class="w-full h-full flex items-center justify-center p-2 svg-avatar-float"></div>
+
+        <div id="stage-buff-overlay" class="hidden absolute top-2.5 left-2.5 px-2.5 py-1 rounded-xl bg-slate-900/85 border border-sky-400/50 backdrop-blur-md flex items-center gap-1.5 shadow-lg">
+          <span id="stage-buff-icon" class="text-sm">📯</span>
+          <div class="leading-none">
+            <div id="stage-buff-xp" class="text-[11px] font-extrabold text-sky-300">+3 XP</div>
+            <div id="stage-buff-uses" class="text-[9px] text-slate-300 mt-0.5">5次</div>
+          </div>
+        </div>
+
+        <div id="combo-level-pill" class="hidden absolute top-2.5 right-2.5 px-2.5 py-1 rounded-xl bg-amber-500/90 text-slate-950 text-[11px] font-black shadow-lg">
+          ⚡ Lv.1
+        </div>
+      </div>
+
+      <div id="stage-xp-dots" class="flex flex-wrap items-center justify-center gap-1 max-w-xs mx-auto my-2 min-h-[14px]"></div>
+
+      <div class="text-center space-y-1">
+        <h2 id="partner-name" class="text-xl sm:text-2xl font-black text-white tracking-wide">神秘烈焰龙蛋</h2>
+        <p id="partner-desc" class="text-xs text-slate-300">温热的赤金龙蛋散发星火光芒</p>
+      </div>
+
+      <div class="mt-3 pill-surface rounded-2xl p-3">
+        <div class="flex items-center justify-between text-xs font-bold mb-1.5">
+          <span id="progress-stage-label" class="text-amber-300">阶段 1 ➔ 2</span>
+          <span id="progress-xp-label" class="text-slate-200">0 / 25 XP</span>
+        </div>
+        <div class="w-full h-3 rounded-full bg-slate-900/90 overflow-hidden p-0.5 border border-white/10">
+          <div id="progress-bar-fill" class="h-full rounded-full bg-gradient-to-r from-amber-400 via-orange-500 to-rose-500 transition-all duration-500" style="width: 0%"></div>
+        </div>
+        <div class="flex items-center justify-between text-[11px] text-slate-400 mt-1.5">
+          <span id="next-chest-hint">🎁 晋级宝箱 +15</span>
+          <span id="total-xp-label">累计 0 XP</span>
+        </div>
+
+        <button type="button" id="btn-legendary-box" class="hidden mt-2.5 w-full py-2.5 rounded-xl bg-gradient-to-r from-amber-400 via-yellow-500 to-orange-500 text-slate-950 font-black text-sm shadow-lg animate-glow active:scale-95 transition">
+          🎁 开启第 9 阶传奇幸运宝盒！
+        </button>
+      </div>
+    </section>
+
+    <!-- 3. 七星共鸣阵 -->
+    <section class="glass-card rounded-2xl p-3.5">
+      <div class="flex items-center justify-between gap-2 mb-2.5">
+        <div class="flex items-center gap-2">
+          <span id="resonance-icon" class="text-lg">🥚</span>
+          <h3 id="resonance-title" class="font-bold text-sm text-amber-300">七星龙蛋共鸣阵</h3>
+        </div>
+        <div class="flex items-center gap-1.5 text-xs font-extrabold">
+          <span id="resonance-sub-progress" class="text-slate-400">进度 0/3</span>
+          <span id="resonance-count-badge" class="px-2.5 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-300">0 / 7 🥚</span>
+        </div>
+      </div>
+
+      <div id="resonance-slots" class="grid grid-cols-7 gap-1.5"></div>
+
+      <button type="button" id="btn-open-wheel" class="hidden mt-3 w-full py-2.5 rounded-xl bg-gradient-to-r from-emerald-400 via-teal-500 to-cyan-500 text-slate-950 font-black text-sm shadow-lg animate-glow active:scale-95 transition">
+        🎡 启动幸运抽奖大转盘！
+      </button>
+    </section>
+
+    <!-- 4. 荣誉殿堂 -->
+    <section class="glass-card rounded-2xl overflow-hidden">
+      <button type="button" id="btn-toggle-hall" class="w-full px-3.5 py-2.5 flex items-center justify-between text-left hover:bg-white/5 transition">
+        <div class="flex items-center gap-2">
+          <span>🏆</span>
+          <span id="hall-title" class="font-bold text-sm text-amber-200">飞龙荣誉殿堂</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <span id="hall-count" class="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 text-xs font-bold">0</span>
+          <span id="hall-chevron" class="text-xs text-slate-400 transition-transform">▼</span>
+        </div>
+      </button>
+      <div id="hall-content" class="hidden px-3.5 pb-3 pt-1 border-t border-white/10">
+        <div id="hall-grid" class="grid grid-cols-3 gap-2 text-center text-xs text-slate-400 py-2"></div>
+      </div>
+    </section>
+
+    <!-- 5. 四大功能导航标签 -->
+    <nav class="glass-card rounded-2xl p-1.5 grid grid-cols-2 gap-1.5">
+      <button type="button" id="tab-btn-tasks" class="py-2.5 px-3 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 shadow">
+        <span>⚔️</span>
+        <span id="tab-label-tasks">每日冒险任务</span>
+      </button>
+      <button type="button" id="tab-btn-rewards" class="py-2.5 px-3 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition text-slate-200 hover:bg-white/5">
+        <span>🎁</span>
+        <span id="tab-label-rewards">许愿兑换宝库</span>
+      </button>
+      <button type="button" id="tab-btn-relics" class="py-2.5 px-3 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition text-slate-200 hover:bg-white/5">
+        <span>🛡️</span>
+        <span id="tab-label-relics">XP 加速圣物</span>
+      </button>
+      <button type="button" id="tab-btn-penalties" class="py-2.5 px-3 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition text-slate-200 hover:bg-white/5">
+        <span>⚡</span>
+        <span id="tab-label-penalties">自律警钟</span>
+      </button>
+    </nav>
+
+    <!-- 标签页 1：每日冒险任务列表 -->
+    <section id="panel-tasks" class="space-y-2.5">
+      <div class="flex items-center justify-between px-1">
+        <h3 id="tasks-section-heading" class="font-bold text-sm text-amber-200">今日挑战任务</h3>
+        <span id="tasks-done-summary" class="text-xs text-slate-300 font-semibold">0 / 0</span>
+      </div>
+      <div id="tasks-list" class="space-y-2.5"></div>
+    </section>
+
+    <!-- 标签页 2：许愿宝库 -->
+    <section id="panel-rewards" class="hidden space-y-2.5">
+      <div class="flex items-center justify-between px-1">
+        <h3 id="rewards-section-heading" class="font-bold text-sm text-pink-300">心愿兑换商店</h3>
+        <span id="rewards-balance-hint" class="text-xs text-amber-300 font-bold">🔮 0</span>
+      </div>
+      <div id="rewards-list" class="space-y-2.5"></div>
+    </section>
+
+    <!-- 标签页 3：加速圣物工坊 -->
+    <section id="panel-relics" class="hidden space-y-2.5">
+      <div class="glass-card rounded-2xl p-3 flex items-center justify-between gap-2">
+        <div>
+          <h3 id="relics-workshop-title" class="font-bold text-sm text-sky-300">XP 能量圣物祭坛</h3>
+          <p id="relics-workshop-sub" class="text-[11px] text-slate-300">每日限激活 1 次 · 150%~240% 经验回报</p>
+        </div>
+        <div id="active-relic-badge" class="px-2.5 py-1 rounded-xl bg-sky-500/20 border border-sky-400/40 text-sky-300 text-xs font-extrabold shrink-0">
+          未佩戴
+        </div>
+      </div>
+      <div id="relics-list" class="space-y-2.5"></div>
+    </section>
+
+    <!-- 标签页 4：警钟与自律提醒 -->
+    <section id="panel-penalties" class="hidden space-y-2.5">
+      <div class="flex items-center justify-between px-1">
+        <h3 id="penalties-section-heading" class="font-bold text-sm text-rose-300">自律守护规则</h3>
+      </div>
+      <div id="penalties-list" class="space-y-2.5"></div>
+    </section>
+
+  </div>
+
+  <!-- ==================== 弹窗 1：全阶段成长图鉴 ==================== -->
+  <div id="gallery-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="glass-card w-full max-w-lg max-h-[86vh] rounded-3xl flex flex-col overflow-hidden">
+      <div class="px-4 py-3 border-b border-white/10 flex items-center justify-between">
+        <div>
+          <h3 id="gallery-modal-title" class="font-extrabold text-base text-amber-300">📖 全阶段成长图鉴</h3>
+          <p id="gallery-modal-sub" class="text-[11px] text-slate-300">9 个成长阶段高清矢量形态</p>
+        </div>
+        <button type="button" id="btn-close-gallery" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-slate-200 font-bold">✕</button>
+      </div>
+      <div id="gallery-list" class="p-4 overflow-y-auto space-y-3"></div>
+    </div>
+  </div>
+
+  <!-- ==================== 弹窗 2：条目多行详情卡片弹窗 ==================== -->
+  <div id="detail-card-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-card w-full max-w-sm rounded-3xl p-5 space-y-4 border border-amber-400/35 shadow-2xl">
+      <div class="flex items-start justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div id="detail-icon" class="w-13 h-13 p-2.5 rounded-2xl bg-white/10 border border-white/15 flex items-center justify-center text-3xl shrink-0">⭐</div>
+          <div id="detail-badge-group" class="flex flex-wrap gap-1.5"></div>
+        </div>
+        <button type="button" id="btn-close-detail-top" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-slate-200 font-bold shrink-0">✕</button>
+      </div>
+
+      <div class="space-y-1.5 bg-slate-950/55 rounded-2xl p-3.5 border border-white/10">
+        <h3 id="detail-title-main" class="font-bold text-base sm:text-lg text-white leading-snug break-words">任务完整名称</h3>
+        <p id="detail-title-sub" class="text-xs sm:text-sm text-slate-300 leading-relaxed break-words">双语对照副标题</p>
+      </div>
+
+      <div id="detail-meta-box" class="space-y-1.5 text-xs text-slate-200 px-1"></div>
+
+      <div class="flex gap-2 pt-1">
+        <button type="button" id="detail-close-btn" class="flex-1 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-slate-200 font-bold text-xs sm:text-sm">关闭</button>
+        <button type="button" id="detail-action-btn" class="flex-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 font-black text-xs sm:text-sm shadow-lg">确认操作</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 弹窗 3：七星幸运抽奖大转盘 ==================== -->
+  <div id="wheel-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-card w-full max-w-sm rounded-3xl p-5 text-center space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 id="wheel-modal-title" class="font-extrabold text-lg text-amber-300">🎡 七星幸运大转盘</h3>
+        <button type="button" id="btn-close-wheel" class="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center text-slate-300">✕</button>
+      </div>
+      <p id="wheel-modal-sub" class="text-xs text-slate-300">集齐 7 颗共鸣星徽，抽取额外奖励！</p>
+
+      <div class="relative w-60 h-60 mx-auto my-2">
+        <div class="absolute -top-3 left-1/2 -translate-x-1/2 z-10 text-2xl drop-shadow">🔻</div>
+        <canvas id="wheel-canvas" width="240" height="240" class="w-full h-full rounded-full shadow-2xl border-4 border-amber-400/70"></canvas>
+      </div>
+
+      <button type="button" id="btn-spin-wheel" class="w-full py-3 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 font-black text-base shadow-lg active:scale-95 transition">
+        🎯 立即转动大转盘
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== 弹窗 4：第 9 阶传奇幸运宝盒 ==================== -->
+  <div id="legendary-box-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-card w-full max-w-sm rounded-3xl p-6 text-center space-y-4">
+      <div class="text-5xl animate-bounce">🎁</div>
+      <h3 id="box-modal-title" class="font-black text-xl text-amber-300">第 9 阶传奇幸运宝盒</h3>
+      <p id="box-modal-desc" class="text-xs text-slate-200 leading-relaxed">恭喜达成终极完全体！开启宝盒赢取大额奖励，并将当前伙伴载入荣誉殿堂！</p>
+      <div id="box-reward-result" class="hidden py-3 px-4 rounded-2xl bg-amber-500/20 border border-amber-400/50 text-amber-300 font-black text-lg"></div>
+      <div class="flex gap-2">
+        <button type="button" id="box-close-btn" class="flex-1 py-2.5 rounded-xl bg-white/10 text-slate-200 font-bold text-sm">关闭</button>
+        <button type="button" id="btn-claim-legendary" class="flex-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 font-black text-sm shadow-lg">✨ 立即开启宝盒</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/src/pages/checkin/main.ts"></script>
+</body>
+</html>

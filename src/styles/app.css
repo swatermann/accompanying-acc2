@@ -1,0 +1,204 @@
+@import "tailwindcss";
+
+@theme {
+  --font-kid: "Nunito", "Noto Sans SC", system-ui, sans-serif;
+  --font-grund: "Patrick Hand", cursive;
+  --font-cursiveDE: "Bad Script", cursive;
+  --font-chinese: "Noto Sans SC", system-ui, sans-serif;
+  --color-brand-50: #f0f7ff;
+  --color-brand-100: #e0effe;
+  --color-brand-500: #3b82f6;
+  --color-brand-600: #2563eb;
+  --color-brand-700: #1d4ed8;
+}
+
+:root {
+  --bg-grad: radial-gradient(circle at 50% 0%, #3b2d71 0%, #1a1638 48%, #0f0c24 100%);
+  --card-bg: rgba(34, 28, 72, 0.76);
+  --card-border: rgba(139, 123, 216, 0.28);
+  --text-main: #f8fafc;
+  --pill-bg: rgba(25, 20, 56, 0.88);
+}
+
+body.theme-hogwarts {
+  --bg-grad: radial-gradient(circle at 50% 0%, #3d241c 0%, #241512 52%, #140b09 100%);
+  --card-bg: rgba(48, 30, 24, 0.84);
+  --card-border: rgba(212, 175, 55, 0.35);
+  --pill-bg: rgba(32, 19, 15, 0.9);
+}
+
+body.theme-football {
+  --bg-grad: radial-gradient(circle at 50% 0%, #065f46 0%, #064e3b 45%, #022c22 100%);
+  --card-bg: rgba(6, 78, 59, 0.78);
+  --card-border: rgba(52, 211, 153, 0.32);
+  --pill-bg: rgba(2, 44, 34, 0.9);
+}
+
+body.theme-unicorn {
+  --bg-grad: radial-gradient(circle at 50% 0%, #701a75 0%, #4a044e 48%, #1e1b4b 100%);
+  --card-bg: rgba(88, 28, 135, 0.74);
+  --card-border: rgba(244, 114, 182, 0.38);
+  --pill-bg: rgba(59, 7, 100, 0.88);
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body.accompanying-shell {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--bg-grad);
+  color: var(--text-main);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+
+.glass-card {
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.3);
+}
+
+.pill-surface {
+  background: var(--pill-bg);
+  border: 1px solid var(--card-border);
+}
+
+.digit-tile {
+  background: rgba(15, 23, 42, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.loop-mask {
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 5%, #000 95%, transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0%, #000 5%, #000 95%, transparent 100%);
+}
+
+@keyframes floatSlow {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-7px) rotate(1.2deg); }
+}
+.avatar-float,
+.svg-avatar-float {
+  animation: floatSlow 3.2s ease-in-out infinite;
+}
+
+@keyframes svgWingLeft {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(-14deg); }
+}
+@keyframes svgWingRight {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(14deg); }
+}
+.svg-wing-l {
+  transform-box: fill-box;
+  transform-origin: 92% 65%;
+  animation: svgWingLeft 1.9s ease-in-out infinite;
+}
+.svg-wing-r {
+  transform-box: fill-box;
+  transform-origin: 8% 65%;
+  animation: svgWingRight 1.9s ease-in-out infinite;
+}
+
+@keyframes svgTwinkle {
+  0%, 100% { opacity: 0.35; transform: scale(0.85); }
+  50% { opacity: 1; transform: scale(1.2); }
+}
+.svg-sparkle-1 {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: svgTwinkle 1.8s ease-in-out infinite;
+}
+.svg-sparkle-2 {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: svgTwinkle 2.3s ease-in-out 0.6s infinite;
+}
+
+@keyframes stageWobble {
+  0%, 100% { transform: scale(1) rotate(0deg); }
+  25% { transform: scale(1.08) rotate(-5deg); }
+  50% { transform: scale(1.1) rotate(5deg); }
+}
+.stage-tap-wobble {
+  animation: stageWobble 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes shockwaveRing {
+  0% { transform: scale(0.25); opacity: 0.95; }
+  100% { transform: scale(2.2); opacity: 0; }
+}
+.tap-shockwave {
+  position: absolute;
+  inset: 12%;
+  border-radius: 9999px;
+  pointer-events: none;
+  animation: shockwaveRing 0.7s ease-out forwards;
+}
+
+@keyframes particleBurst {
+  0% { opacity: 1; transform: translate(-50%, -50%) scale(0.6) rotate(0deg); }
+  100% { opacity: 0; transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(1.35) rotate(180deg); }
+}
+.tap-particle {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  pointer-events: none;
+  user-select: none;
+  z-index: 25;
+  animation: particleBurst 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes pulseGlow {
+  0%, 100% { box-shadow: 0 0 12px rgba(251, 191, 36, 0.35); }
+  50% { box-shadow: 0 0 24px rgba(251, 191, 36, 0.75); }
+}
+.animate-glow {
+  animation: pulseGlow 2s ease-in-out infinite;
+}
+
+@keyframes toastSlideUp {
+  0% { opacity: 0; transform: translateY(12px) scale(0.95); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+.toast-enter {
+  animation: toastSlideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes confettiFall {
+  0% { opacity: 1; transform: translate(0, 0) rotate(0deg) scale(1); }
+  100% { opacity: 0; transform: translate(var(--tx), var(--ty)) rotate(var(--rot)) scale(0.5); }
+}
+.confetti-piece {
+  position: fixed;
+  pointer-events: none;
+  z-index: 200;
+  animation: confettiFall 1.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes completedPulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.45); }
+  50% { box-shadow: 0 0 22px 4px rgba(16, 185, 129, 0.25); }
+}
+.completed-banner {
+  animation: completedPulse 2.4s ease-in-out infinite;
+}
