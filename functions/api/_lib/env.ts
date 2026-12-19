@@ -1,11 +1,10 @@
 export interface Env {
   ACCOMPANYING_KV: KVNamespace;
+  ASSETS?: Fetcher;
   ADMIN_SECRET?: string;
   ADMIN_EMAIL?: string;
   RESEND_API_KEY?: string;
   SENDER_EMAIL?: string;
-  GEMINI_API_KEY?: string;
-  GEMINI_MODEL?: string;
 }
 
 export const CORS_HEADERS: Record<string, string> = {

@@ -545,7 +545,7 @@
             </div>
         </div>
 
-        <!-- ================= 弹窗 3：双模式导入 Übungsheft ================= -->
+        <!-- ================= 弹窗 3：AI 提示词 JSON 导入 Übungsheft ================= -->
         <div id="import-modal" class="hidden absolute inset-0 bg-slate-950/60 backdrop-blur-xs z-30 flex items-end sm:items-center justify-center p-0 sm:p-4">
             <div class="modal-sheet bg-white w-full rounded-t-3xl sm:rounded-3xl p-5 max-h-[92%] flex flex-col shadow-2xl border border-slate-200/40">
                 <div class="flex items-center justify-between pb-3 border-b border-slate-200/50">
@@ -555,7 +555,7 @@
                         </span>
                         <div>
                             <h3 id="ui-imp-title" class="font-kid font-extrabold text-base text-slate-800">导入德语阅读材料</h3>
-                            <p id="ui-imp-sub" class="text-[11px] text-slate-400">支持免费 Gemini App 生成 JSON 导入（零消耗）或直接识别</p>
+                            <p id="ui-imp-sub" class="text-[11px] text-slate-400">复制 AI 提示词生成 JSON 导入（零 API 消耗）</p>
                         </div>
                     </div>
                     <button type="button" onclick="closeModal('import-modal')" class="btn-secondary w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center">
@@ -563,68 +563,25 @@
                     </button>
                 </div>
 
-                <div class="surface-soft grid grid-cols-2 gap-1.5 p-1 bg-slate-100 rounded-xl mt-3 shrink-0 border border-slate-200/60">
-                    <button type="button" id="imp-tab-json" onclick="switchImportTab('json')" class="py-1.5 rounded-lg text-xs font-extrabold bg-brand-600 text-white shadow-xs transition">
-                        📋 零消耗 JSON 导入
-                    </button>
-                    <button type="button" id="imp-tab-ai" onclick="switchImportTab('ai')" class="py-1.5 rounded-lg text-xs font-bold text-slate-500 transition">
-                        📸 拍照 / 文本直连 AI
-                    </button>
-                </div>
-
                 <div id="imp-panel-json" class="py-3 space-y-3 overflow-y-auto no-scrollbar">
                     <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-3 space-y-2 text-xs text-emerald-950">
                         <div class="font-bold flex items-center justify-between gap-2">
-                            <span id="ui-json-tip-title">💡 省额度技巧：用手机 Gemini App 免费拍照转 JSON</span>
-                            <button type="button" onclick="copyGeminiPrompt()" id="ui-btn-copy-prompt" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white font-bold text-[11px] hover:bg-emerald-700 transition shrink-0">
+                            <span id="ui-json-tip-title">💡 AI 提示词转 JSON（支持任意免费 AI 工具）</span>
+                            <button type="button" onclick="copyAiPrompt()" id="ui-btn-copy-prompt" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white font-bold text-[11px] hover:bg-emerald-700 transition shrink-0">
                                 📋 复制提示词
                             </button>
                         </div>
                         <p id="ui-json-tip-steps" class="text-[11px] text-emerald-800 leading-relaxed">
                             1. 点击右上角「复制提示词」；<br>
-                            2. 打开手机免费 Gemini App 拍练习册照片并粘贴提示词；<br>
-                            3. 将生成的 JSON 代码粘贴到下方导入即可（自动同步云端 KV）：
+                            2. 打开任意免费 AI（ChatGPT / Gemini / 豆包 / Kimi 等），上传练习册照片或粘贴课文并发送提示词；<br>
+                            3. 将 AI 生成的 JSON 代码粘贴到下方导入即可（自动同步云端 KV）：
                         </p>
                     </div>
 
-                    <textarea id="json-paste-input" rows="5" placeholder='请粘贴 Gemini App 生成的 JSON 内容，例如：{"title":"...","sentences":[...]}' class="w-full p-3 rounded-2xl border border-slate-200 text-xs font-mono focus:outline-none focus:border-brand-500"></textarea>
+                    <textarea id="json-paste-input" rows="6" placeholder='请粘贴 AI 生成的 JSON 内容，例如：{"title":"...","sentences":[...]}' class="w-full p-3 rounded-2xl border border-slate-200 text-xs font-mono focus:outline-none focus:border-brand-500"></textarea>
 
                     <button type="button" onclick="importFromJsonText()" id="ui-btn-parse-json" class="w-full py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-lg transition flex items-center justify-center gap-2">
                         <i class="fa-solid fa-file-code"></i> 解析 JSON 并云端同步
-                    </button>
-                </div>
-
-                <div id="imp-panel-ai" class="hidden py-3 space-y-3 overflow-y-auto no-scrollbar">
-                    <div class="space-y-1.5">
-                        <label id="ui-ai-photo-lbl" class="block text-xs font-bold text-slate-700">拍照或上传 Übungsheft 页面：</label>
-                        <label for="book-image-input" class="flex flex-col items-center justify-center w-full h-28 border-2 border-dashed border-brand-400/60 rounded-2xl bg-brand-50/40 cursor-pointer transition relative overflow-hidden">
-                            <div id="upload-placeholder" class="flex flex-col items-center justify-center text-center px-4">
-                                <i class="fa-solid fa-camera text-xl text-brand-500 mb-1"></i>
-                                <span id="ui-ai-photo-hint" class="text-xs font-bold text-brand-600 dark:text-blue-300">点击拍照或从相册选择练习册</span>
-                            </div>
-                            <img id="upload-preview-img" class="hidden w-full h-full object-cover" alt="Preview">
-                            <input id="book-image-input" type="file" accept="image/*" class="hidden" onchange="handleImageUpload(event)">
-                        </label>
-                    </div>
-
-                    <textarea id="manual-text-input" rows="3" placeholder="或者直接粘贴德语短文..." class="w-full p-3 rounded-2xl border border-slate-200 text-xs focus:outline-none focus:border-brand-500"></textarea>
-
-                    <div class="surface-soft flex items-center justify-between bg-slate-50 px-3 py-2 rounded-xl border border-slate-200/60">
-                        <span id="ui-ai-limit-lbl" class="text-xs font-semibold text-slate-600">提取句数上限：</span>
-                        <select id="max-sentences-select" class="text-xs font-bold text-brand-600 bg-white border border-slate-200 rounded-lg px-2 py-1 focus:outline-none">
-                            <option id="opt-sent-all" value="99" selected>全部完整提取（推荐）</option>
-                            <option id="opt-sent-6" value="6">前 6 句</option>
-                            <option id="opt-sent-5" value="5">前 5 句</option>
-                        </select>
-                    </div>
-
-                    <div id="ai-loading-box" class="hidden bg-indigo-50 border border-indigo-200 rounded-2xl p-3 flex items-center gap-3">
-                        <i class="fa-solid fa-spinner fa-spin text-indigo-500 text-lg"></i>
-                        <div id="ui-ai-loading-txt" class="text-xs text-indigo-900 font-semibold">正在调用云端 AI 网关识别并同步，请稍候...</div>
-                    </div>
-
-                    <button type="button" id="btn-run-ai-import" onclick="processAiImport()" class="btn-primary-soft w-full py-3.5 rounded-2xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm shadow-lg transition flex items-center justify-center gap-2">
-                        <i class="fa-solid fa-sparkles"></i> <span id="ui-btn-run-ai">开始云端 AI 识别并同步</span>
                     </button>
                 </div>
             </div>

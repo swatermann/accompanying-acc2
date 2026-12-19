@@ -9,8 +9,8 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "typecheck:functions": "tsc -p tsconfig.functions.json --noEmit",
-    "pages:dev": "wrangler pages dev dist --kv ACCOMPANYING_KV",
-    "pages:deploy": "npm run build && wrangler pages deploy dist"
+    "dev:worker": "wrangler dev",
+    "deploy": "npm run build && wrangler deploy"
   },
   "dependencies": {
     "hanzi-writer": "^3.5.0"

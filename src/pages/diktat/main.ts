@@ -7,8 +7,8 @@ import {
   type LangCode,
 } from '@core/index';
 import {
+  AI_PROMPT_TEXT,
   DEFAULT_VOCAB_LIST,
-  GEMINI_PROMPT_TEXT,
   analyzePassageMetrics,
   calcCompetitionScore,
   cloneDefaultPassages,
@@ -30,7 +30,6 @@ import type {
   DiktatState,
   DiktatSummary,
   EyeMode,
-  GeminiOcrResponse,
   HandwritingStyle,
   HighlightRule,
   LineaturMode,
@@ -63,8 +62,6 @@ const state: DiktatState = {
   chunkMode: false,
   speakPunctuation: true,
   playStatus: 'idle',
-  uploadedImageBase64: null,
-  uploadedImageMime: 'image/jpeg',
   hiddenDefaultCodes: [],
   readSecondsRemaining: 120,
   readTimerInterval: null,
@@ -425,23 +422,24 @@ function applyUiLanguage(): void {
   setText('ui-imp-title', de ? 'Lesetext importieren' : '导入德语阅读材料');
   setText(
     'ui-imp-sub',
-    de ? 'JSON einfügen (kostenlos) oder Foto per KI erkennen' : '支持免费 Gemini App 生成 JSON 导入（零消耗）或直接识别'
+    de ? 'KI-Prompt kopieren & JSON einfügen (0 API-Kosten)' : '复制 AI 提示词生成 JSON 导入（零 API 消耗）'
   );
-  setText('imp-tab-json', de ? '📋 JSON-Import (0 API)' : '📋 零消耗 JSON 导入');
-  setText('imp-tab-ai', de ? '📸 Foto / Text KI' : '📸 拍照 / 文本直连 AI');
-  setText('ui-json-tip-title', de ? '💡 Tipp: Mit der Gemini App kostenlos scannen' : '💡 省额度技巧：用手机 Gemini App 免费拍照转 JSON');
+  setText(
+    'ui-json-tip-title',
+    de ? '💡 KI-Prompt → JSON (mit jeder kostenlosen KI-App)' : '💡 AI 提示词转 JSON（支持任意免费 AI 工具）'
+  );
   setText('ui-btn-copy-prompt', de ? '📋 Prompt kopieren' : '📋 复制提示词');
   setHtml(
     'ui-json-tip-steps',
     de
-      ? '1. Klicke rechts auf „Prompt kopieren“;<br>2. Fotografiere die Seite in der kostenlosen Gemini App & füge den Prompt ein;<br>3. Kopiere das JSON-Ergebnis hier hinein:'
-      : '1. 点击右上角「复制提示词」；<br>2. 打开手机免费 Gemini App 拍练习册照片并粘贴提示词；<br>3. 将生成的 JSON 代码粘贴到下方导入即可（自动同步云端 KV）：'
+      ? '1. Klicke rechts auf „Prompt kopieren“;<br>2. Sende Foto oder Text + Prompt an eine kostenlose KI-App (ChatGPT / Gemini / Doubao);<br>3. Kopiere das JSON-Ergebnis hier hinein (automatische Cloud-Synchronisation):'
+      : '1. 点击右上角「复制提示词」；<br>2. 打开任意免费 AI（ChatGPT / Gemini / 豆包 / Kimi 等），上传练习册照片或粘贴课文并发送提示词；<br>3. 将 AI 生成的 JSON 代码粘贴到下方导入即可（自动同步云端 KV）：'
   );
   const jsonInput = byId<HTMLTextAreaElement>('json-paste-input');
   if (jsonInput) {
     jsonInput.placeholder = de
-      ? 'JSON-Code hier einfügen, z.B.: {"title":"...","sentences":[...]}'
-      : '请粘贴 Gemini App 生成的 JSON 内容，例如：{"title":"...","sentences":[...]}';
+      ? 'KI-JSON hier einfügen, z.B.: {"title":"...","sentences":[...]}'
+      : '请粘贴 AI 生成的 JSON 内容，例如：{"title":"...","sentences":[...]}';
   }
   setHtml(
     'ui-btn-parse-json',
@@ -449,18 +447,6 @@ function applyUiLanguage(): void {
       ? '<i class="fa-solid fa-file-code"></i> JSON speichern & synchronisieren'
       : '<i class="fa-solid fa-file-code"></i> 解析 JSON 并云端同步'
   );
-  setText('ui-ai-photo-lbl', de ? 'Arbeitsblatt-Seite fotografieren oder hochladen:' : '拍照或上传 Übungsheft 页面：');
-  setText('ui-ai-photo-hint', de ? 'Tippen für Kamera oder Galerie' : '点击拍照或从相册选择练习册');
-  const manualInput = byId<HTMLTextAreaElement>('manual-text-input');
-  if (manualInput) {
-    manualInput.placeholder = de ? 'Oder deutschen Text hier direkt einfügen...' : '或者直接粘贴德语短文...';
-  }
-  setText('ui-ai-limit-lbl', de ? 'Maximale Satzanzahl:' : '提取句数上限：');
-  setText('opt-sent-all', de ? 'Alle Sätze (Empfohlen)' : '全部完整提取（推荐）');
-  setText('opt-sent-6', de ? 'Erste 6 Sätze' : '前 6 句');
-  setText('opt-sent-5', de ? 'Erste 5 Sätze' : '前 5 句');
-  setText('ui-ai-loading-txt', de ? 'KI analysiert Text & Regeln, bitte warten...' : '正在调用云端 AI 网关识别并同步，请稍候...');
-  setText('ui-btn-run-ai', de ? 'Mit Cloud-KI erkennen & speichern' : '开始云端 AI 识别并同步');
 }
 
 async function syncWithGrowthCore(forcePush = false): Promise<void> {
@@ -1793,29 +1779,11 @@ function switchRankDimension(dim: RankDimension): void {
   renderLeaderboard();
 }
 
-function switchImportTab(tab: 'json' | 'ai'): void {
-  const isJson = tab === 'json';
-  const tabJson = byId('imp-tab-json');
-  const tabAi = byId('imp-tab-ai');
-  if (tabJson) {
-    tabJson.className = isJson
-      ? 'py-1.5 rounded-lg text-xs font-extrabold bg-brand-600 text-white shadow-xs transition'
-      : 'py-1.5 rounded-lg text-xs font-bold text-slate-500 transition';
-  }
-  if (tabAi) {
-    tabAi.className = !isJson
-      ? 'py-1.5 rounded-lg text-xs font-extrabold bg-brand-600 text-white shadow-xs transition'
-      : 'py-1.5 rounded-lg text-xs font-bold text-slate-500 transition';
-  }
-  byId('imp-panel-json')?.classList.toggle('hidden', !isJson);
-  byId('imp-panel-ai')?.classList.toggle('hidden', isJson);
-}
-
-function copyGeminiPrompt(): void {
+function copyAiPrompt(): void {
   const fallbackCopy = (): void => {
     const ta = byId<HTMLTextAreaElement>('json-paste-input');
     if (ta) {
-      ta.value = GEMINI_PROMPT_TEXT;
+      ta.value = AI_PROMPT_TEXT;
       ta.select();
       document.execCommand('copy');
     }
@@ -1824,12 +1792,12 @@ function copyGeminiPrompt(): void {
 
   if (navigator.clipboard?.writeText) {
     navigator.clipboard
-      .writeText(GEMINI_PROMPT_TEXT)
+      .writeText(AI_PROMPT_TEXT)
       .then(() => {
         showToast(
           state.uiLang === 'de'
-            ? '📋 Prompt kopiert!'
-            : '📋 提示词已复制！去手机 Gemini App 拍照粘贴即可'
+            ? '📋 Prompt kopiert! In deiner KI-App einfügen'
+            : '📋 提示词已复制！粘贴到任意 AI 工具即可生成 JSON'
         );
       })
       .catch(fallbackCopy);
@@ -2106,130 +2074,6 @@ function showToast(msg: string): void {
   }, 2600);
 }
 
-function handleImageUpload(event: Event): void {
-  const target = event.target as HTMLInputElement | null;
-  const file = target?.files?.[0];
-  if (!file) return;
-  state.uploadedImageMime = file.type || 'image/jpeg';
-  const reader = new FileReader();
-  reader.onload = (e: ProgressEvent<FileReader>) => {
-    const dataUrl = typeof e.target?.result === 'string' ? e.target.result : '';
-    if (!dataUrl) return;
-    state.uploadedImageBase64 = dataUrl.split(',')[1] || null;
-    const previewImg = byId<HTMLImageElement>('upload-preview-img');
-    if (previewImg) {
-      previewImg.src = dataUrl;
-      previewImg.classList.remove('hidden');
-    }
-    byId('upload-placeholder')?.classList.add('hidden');
-  };
-  reader.readAsDataURL(file);
-}
-
-async function processAiImport(): Promise<void> {
-  const manualInput = byId<HTMLTextAreaElement>('manual-text-input');
-  const maxSentSelect = byId<HTMLSelectElement>('max-sentences-select');
-  const manualText = manualInput?.value.trim() || '';
-  const maxSentences = parseInt(maxSentSelect?.value || '99', 10);
-  const de = state.uiLang === 'de';
-
-  if (!state.uploadedImageBase64 && !manualText) {
-    showToast(
-      de ? 'Bitte zuerst ein Foto hochladen oder Text eingeben!' : '请先拍照上传练习册，或者输入一段德语短文！'
-    );
-    return;
-  }
-
-  const loadingBox = byId('ai-loading-box');
-  const submitBtn = byId<HTMLButtonElement>('btn-run-ai-import');
-  loadingBox?.classList.remove('hidden');
-  if (submitBtn) {
-    submitBtn.disabled = true;
-    submitBtn.classList.add('opacity-50');
-  }
-
-  const systemPrompt = `You are a German primary school teacher (3./4. Klasse Grundschule) specializing in Rechtschreibung and Diktat.
-Extract the main reading passage from the provided German worksheet image or text.
-1. Ignore worksheet instructions, page numbers, and comprehension questions below the reading text.
-2. Join hyphenated line-break words properly (e.g., "Trieb-\\nwerke" -> "Triebwerke").
-3. Return up to ${maxSentences} coherent sentences from the passage.
-4. Identify nouns requiring capitalization ("nomenWords") and double consonants/special spelling words ("ruleWords").
-5. Provide 4 focusWords with syllable breakdown (" · ") and concise spelling tips.
-6. Create 1 simple German reading comprehension multiple-choice question.`;
-
-  const parts: Array<{ text?: string; inlineData?: { mimeType: string; data: string } }> = [
-    {
-      text: manualText
-        ? `Analyze this German passage:\n${manualText}`
-        : 'Extract the German reading passage from this worksheet page.',
-    },
-  ];
-  if (state.uploadedImageBase64) {
-    parts.push({ inlineData: { mimeType: state.uploadedImageMime, data: state.uploadedImageBase64 } });
-  }
-
-  const payload = {
-    contents: [{ role: 'user', parts }],
-    systemInstruction: { parts: [{ text: systemPrompt }] },
-    generationConfig: {
-      responseMimeType: 'application/json',
-      responseSchema: {
-        type: 'OBJECT',
-        properties: {
-          title: { type: 'STRING' },
-          sentences: { type: 'ARRAY', items: { type: 'STRING' } },
-          nomenWords: { type: 'ARRAY', items: { type: 'STRING' } },
-          ruleWords: { type: 'ARRAY', items: { type: 'STRING' } },
-          focusWords: {
-            type: 'ARRAY',
-            items: {
-              type: 'OBJECT',
-              properties: {
-                word: { type: 'STRING' },
-                syllables: { type: 'STRING' },
-                tip: { type: 'STRING' },
-              },
-              required: ['word', 'syllables', 'tip'],
-            },
-          },
-          quiz: {
-            type: 'OBJECT',
-            properties: {
-              question: { type: 'STRING' },
-              options: { type: 'ARRAY', items: { type: 'STRING' } },
-              correctIdx: { type: 'INTEGER' },
-            },
-            required: ['question', 'options', 'correctIdx'],
-          },
-        },
-        required: ['title', 'sentences', 'nomenWords', 'ruleWords', 'focusWords', 'quiz'],
-      },
-    },
-  };
-
-  try {
-    const result = await GrowthCore.callAiOcr<GeminiOcrResponse>(payload);
-    const rawJson = result?.candidates?.[0]?.content?.parts?.[0]?.text;
-    if (!rawJson) throw new Error('Empty AI response');
-    const parsed = JSON.parse(rawJson) as ParsedPassageInput;
-
-    await applyParsedPassage(parsed, maxSentences);
-    state.uploadedImageBase64 = null;
-    if (manualInput) manualInput.value = '';
-    byId('upload-preview-img')?.classList.add('hidden');
-    byId('upload-placeholder')?.classList.remove('hidden');
-  } catch (err) {
-    const message = err instanceof Error ? err.message : '';
-    showToast(message || (de ? 'Erkennung fehlgeschlagen' : '识别失败，建议使用「零消耗 JSON 导入」'));
-  } finally {
-    loadingBox?.classList.add('hidden');
-    if (submitBtn) {
-      submitBtn.disabled = false;
-      submitBtn.classList.remove('opacity-50');
-    }
-  }
-}
-
 // Expose all inline HTML event handlers onto window for Vite ES module scope
 Object.assign(window, {
   cycleEyeMode,
@@ -2270,11 +2114,8 @@ Object.assign(window, {
   addCustomVocab,
   removeVocab,
   completeSession,
-  switchImportTab,
-  copyGeminiPrompt,
+  copyAiPrompt,
   importFromJsonText,
-  handleImageUpload,
-  processAiImport,
   // Preserve defaultPassages reference for debugging compatibility if needed
   defaultPassages,
 });

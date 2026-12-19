@@ -102,16 +102,6 @@ export interface ParsedPassageInput {
   quiz?: PassageQuiz;
 }
 
-export interface GeminiOcrResponse {
-  candidates?: Array<{
-    content?: {
-      parts?: Array<{
-        text?: string;
-      }>;
-    };
-  }>;
-}
-
 export interface DiktatState {
   uiLang: LangCode;
   eyeMode: EyeMode;
@@ -126,8 +116,6 @@ export interface DiktatState {
   chunkMode: boolean;
   speakPunctuation: boolean;
   playStatus: PlayStatus;
-  uploadedImageBase64: string | null;
-  uploadedImageMime: string;
   hiddenDefaultCodes: string[];
   readSecondsRemaining: number;
   readTimerInterval: ReturnType<typeof setInterval> | null;

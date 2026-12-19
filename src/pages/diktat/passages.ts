@@ -159,7 +159,7 @@ export const DEFAULT_VOCAB_LIST: VocabItem[] = [
   { word: 'klettert', syllables: 'klet · tert', tip: 'Doppel-tt / 双写tt别漏写' },
 ];
 
-export const GEMINI_PROMPT_TEXT = `请识别图片中的德语小学阅读短文（忽略下方的阅读理解题目与页码，自动拼接行末连字符断词），严格返回纯 JSON格式（不要包含 Markdown 标记），字段如下：
+export const AI_PROMPT_TEXT = `请识别图片或文本中的德语小学阅读短文（忽略下方的阅读理解题目与页码，自动拼接行末连字符断词），严格返回纯 JSON 格式（不要包含 Markdown 标记），字段如下：
 {
   "title": "文章标题",
   "sentences": ["完整句子1", "完整句子2"],

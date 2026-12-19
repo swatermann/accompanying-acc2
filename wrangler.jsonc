@@ -1,6 +1,10 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "accompanying-acc2",
+  "main": "functions/worker.ts",
   "compatibility_date": "2025-03-01",
-  "pages_build_output_dir": "./dist"
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS"
+  }
 }

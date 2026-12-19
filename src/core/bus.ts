@@ -216,23 +216,6 @@ export async function saveModuleData<T extends Record<string, unknown>>(
   }
 }
 
-export async function callAiOcr<T = unknown>(payload: unknown): Promise<T> {
-  const { room, token } = getCredentials();
-  if (!room || !token) {
-    throw new Error('请先绑定已审批的家庭房间号与密钥');
-  }
-  const res = await fetch(`/api/ocr?room=${encodeURIComponent(room)}`, {
-    method: 'POST',
-    headers: getAuthHeaders(),
-    body: JSON.stringify({ payload }),
-  });
-  if (!res.ok) {
-    const err = (await res.json().catch(() => ({}))) as { error?: string };
-    throw new Error(err.error || `AI 请求失败 (${res.status})`);
-  }
-  return (await res.json()) as T;
-}
-
 export async function verifyRoom(room: string, token: string): Promise<boolean> {
   const res = await fetch(`/api/auth/verify?room=${encodeURIComponent(room)}`, {
     headers: { Authorization: `Bearer ${token}` },
@@ -307,7 +290,6 @@ export const GrowthCore = {
   grantReward,
   loadModuleData,
   saveModuleData,
-  callAiOcr,
   verifyRoom,
   applyNewSpace,
   fetchHistorySnapshots,
