@@ -7,7 +7,9 @@ import {
   decodeSaveCode,
   encodeSaveCode,
   escapeHtml,
+  extractJsonFromAiOutput,
   getLocalDateStr,
+  readClipboardText,
   registerServiceWorker,
   showToast,
   toggleFullscreen,
@@ -145,6 +147,68 @@ function toggleFullscreenMode(): void {
       'info'
     );
   });
+}
+
+type ParentTabId = 'review' | 'rules' | 'challenge' | 'system';
+type RulesSubTabId = 'tasks' | 'rewards' | 'adjust';
+type SubjectFilterId = 'all' | 'math' | 'diktat' | 'hanzi';
+
+let activeParentTab: ParentTabId = 'review';
+let activeRulesSubTab: RulesSubTabId = 'tasks';
+let activeSubjectFilter: SubjectFilterId = 'all';
+
+function switchParentTab(tab: ParentTabId, subTab?: RulesSubTabId): void {
+  activeParentTab = tab;
+  const tabs: ParentTabId[] = ['review', 'rules', 'challenge', 'system'];
+  tabs.forEach((t) => {
+    byId(`ptab-panel-${t}`)?.classList.toggle('hidden', t !== tab);
+    const btn = byId(`ptab-btn-${t}`);
+    if (btn) {
+      btn.className =
+        t === tab
+          ? 'parent-tab-btn py-2 px-1.5 rounded-xl text-xs font-extrabold bg-amber-500 text-slate-950 flex items-center justify-center gap-1 relative'
+          : 'parent-tab-btn py-2 px-1.5 rounded-xl text-xs font-bold text-slate-200 hover:bg-white/10 flex items-center justify-center gap-1 relative';
+    }
+  });
+  if (tab === 'rules' && subTab) {
+    switchRulesSubTab(subTab);
+  }
+}
+
+function switchRulesSubTab(sub: RulesSubTabId): void {
+  activeRulesSubTab = sub;
+  const subs: RulesSubTabId[] = ['tasks', 'rewards', 'adjust'];
+  const activeColors: Record<RulesSubTabId, string> = {
+    tasks: 'bg-emerald-500 text-slate-950',
+    rewards: 'bg-pink-500 text-slate-950',
+    adjust: 'bg-sky-500 text-slate-950',
+  };
+  subs.forEach((s) => {
+    byId(`rtab-panel-${s}`)?.classList.toggle('hidden', s !== sub);
+    const btn = byId(`rtab-btn-${s}`);
+    if (btn) {
+      btn.className =
+        s === sub
+          ? `parent-tab-btn py-2 rounded-xl text-xs font-extrabold ${activeColors[s]} flex items-center justify-center gap-1`
+          : 'parent-tab-btn py-2 rounded-xl text-xs font-bold text-slate-200 hover:bg-white/5 flex items-center justify-center gap-1';
+    }
+  });
+}
+
+function switchSubjectFilter(filter: SubjectFilterId): void {
+  activeSubjectFilter = filter;
+  (['all', 'math', 'diktat', 'hanzi'] as SubjectFilterId[]).forEach((f) => {
+    const btn = byId(`subj-filter-${f}`);
+    if (btn) {
+      btn.className =
+        f === filter
+          ? 'parent-tab-btn py-1.5 rounded-lg text-xs font-extrabold bg-sky-500 text-slate-950'
+          : 'parent-tab-btn py-1.5 rounded-lg text-xs font-bold text-slate-300 hover:bg-white/5';
+    }
+  });
+  byId('subj-block-math')?.classList.toggle('hidden', filter !== 'all' && filter !== 'math');
+  byId('subj-block-diktat')?.classList.toggle('hidden', filter !== 'all' && filter !== 'diktat');
+  byId('subj-block-hanzi')?.classList.toggle('hidden', filter !== 'all' && filter !== 'hanzi');
 }
 
 function toggleSection(id: string, forceOpen: boolean | null = null): void {
@@ -353,15 +417,32 @@ function renderAll(): void {
         : '本地离线模式'
   );
   setText('ui-lang-btn', isDe ? '中文' : 'DE');
-  setText('ui-expand-all-btn', isDe ? 'Alle öffnen' : '展开全部');
-  setText('ui-collapse-all-btn', isDe ? 'Alle schließen' : '全部收起');
-  setText('ui-bulk-btn', isDe ? 'KI-Setup' : 'AI 批量配置');
+  setText('ui-bulk-btn', isDe ? 'KI-Setup' : 'AI 配置');
+  setText('ui-kpi-pending-lbl', isDe ? 'Offene Anträge' : '待审打卡');
+  setText('ui-kpi-unrated-lbl', isDe ? 'Offene Fächer' : '待评学科');
+  setText('ui-kpi-balance-lbl', isDe ? 'Guthaben / XP' : '余额 / XP');
+  setText('ui-ptab-review', isDe ? 'Prüfen' : '审核');
+  setText('ui-ptab-rules', isDe ? 'Aufgaben' : '任务激励');
+  setText('ui-ptab-challenge', isDe ? 'Challenge' : '挑战联动');
+  setText('ui-ptab-system', isDe ? 'System' : '档案数据');
+  setText('ui-rtab-tasks', isDe ? 'Aufgaben' : '打卡任务');
+  setText('ui-rtab-rewards', isDe ? 'Belohnungen' : '奖励警钟');
+  setText('ui-rtab-adjust', isDe ? 'Korrektur' : '余额修正');
+  setText('subj-filter-all', isDe ? 'Alle' : '全部');
+  setText('subj-filter-math', isDe ? '🧮 Mathe' : '🧮 数学');
+  setText('subj-filter-diktat', isDe ? '✍️ Diktat' : '✍️ 德语');
+  setText('subj-filter-hanzi', isDe ? '🀄 Hanzi' : '🀄 中文');
 
   // 1. 待审核列表
   setText('ui-pending-title', isDe ? 'Offene Anfragen' : '待审核打卡与兑换申请');
-  setText('ui-refresh-btn', isDe ? 'Sync' : '刷新云端');
   const pending = state.pendingRequests || [];
   setText('pending-count-badge', String(pending.length));
+  setText('kpi-pending-num', String(pending.length));
+  const approveAllBtn = byId('btn-approve-all');
+  if (approveAllBtn) {
+    approveAllBtn.classList.toggle('hidden', pending.length < 2);
+    approveAllBtn.textContent = isDe ? `✅ Alle ${pending.length} annehmen` : `✅ 一键全部通过 (${pending.length})`;
+  }
   const pendingBox = byId('pending-list');
   if (pendingBox) {
     if (pending.length === 0) {
@@ -427,6 +508,13 @@ function renderAll(): void {
     (hanziModCache.reviewLogs || []).filter((x) => !((Number(x.stars ?? x.parentStars) || 0) > 0))
       .length;
   const unratedBadge = byId('subjects-unrated-badge');
+  setText('kpi-unrated-num', String(unratedCount));
+  const totalReviewBadge = pending.length + unratedCount;
+  const ptabBadge = byId('ptab-badge-review');
+  if (ptabBadge) {
+    ptabBadge.textContent = String(totalReviewBadge);
+    ptabBadge.classList.toggle('hidden', totalReviewBadge === 0);
+  }
   if (unratedBadge) {
     unratedBadge.textContent = isDe ? `${unratedCount} Offen` : `${unratedCount} 待评`;
     unratedBadge.className =
@@ -1602,6 +1690,14 @@ async function approveRequest(reqId: string): Promise<void> {
   renderAll();
 }
 
+async function approveAllPendingRequests(): Promise<void> {
+  if (!Array.isArray(state.pendingRequests) || state.pendingRequests.length === 0) return;
+  const ids = state.pendingRequests.map((r) => r.id);
+  for (const id of ids) {
+    await approveRequest(id);
+  }
+}
+
 async function rejectRequest(reqId: string): Promise<void> {
   if (!Array.isArray(state.pendingRequests)) state.pendingRequests = [];
   const idx = state.pendingRequests.findIndex((r) => r.id === reqId);
@@ -2014,13 +2110,54 @@ function openBulkJsonModal(): void {
       : '粘贴给 ChatGPT / Gemini / 豆包，补充家庭需求即可生成含任务、奖励、规则及特训营清单的 JSON。'
   );
   setText('ui-json-area-label', isDe ? 'Schritt 2: JSON-Daten' : '第 2 步：JSON 数据');
+  setText('ui-paste-bulk-btn', isDe ? '📥 Einfügen' : '📥 一键粘贴');
   setText('ui-export-rules-btn', isDe ? '📤 Exportieren' : '📤 导出当前');
   setText('ui-copy-json-btn', isDe ? 'Kopieren' : '复制');
   setText('opt-mode-merge', isDe ? 'Zusammenführen (Empfohlen)' : '智能合并（推荐）');
   setText('opt-mode-replace', isDe ? 'Vollständig ersetzen' : '全量替换');
   setText('ui-apply-bulk-btn', isDe ? '✅ Importieren & Sync' : '✅ 解析并同步云端');
+  previewBulkJsonInput();
 
   byId('bulk-json-modal')?.classList.remove('hidden');
+}
+
+async function pasteBulkJsonFromClipboard(): Promise<void> {
+  const text = await readClipboardText();
+  const box = byId<HTMLTextAreaElement>('bulk-json-textarea');
+  if (text && box) {
+    box.value = text;
+    previewBulkJsonInput();
+    toast(state.lang === 'de' ? '📥 Aus Zwischenablage eingefügt' : '📥 已从剪贴板粘贴');
+  } else {
+    toast(state.lang === 'de' ? 'Bitte manuell einfügen' : '请手动粘贴内容', 'warn');
+  }
+}
+
+function previewBulkJsonInput(): void {
+  const box = byId('bulk-json-preview');
+  if (!box) return;
+  const raw = getInputValue('bulk-json-textarea').trim();
+  if (!raw) {
+    box.classList.add('hidden');
+    return;
+  }
+  const isDe = state.lang === 'de';
+  const res = extractJsonFromAiOutput<RawBulkJson>(raw);
+  box.classList.remove('hidden');
+  if (!res.ok || !res.data) {
+    box.className = 'px-3 py-2 rounded-xl text-xs font-bold bg-rose-500/15 border border-rose-400/35 text-rose-200';
+    box.textContent = isDe ? '⚠️ JSON noch unvollständig oder ungültig' : '⚠️ JSON 格式尚未完整，请确认已复制完整回复';
+    return;
+  }
+  const d = res.data;
+  const tCount = Array.isArray(d.tasks) ? d.tasks.length : 0;
+  const rCount = Array.isArray(d.rewards) ? d.rewards.length : 0;
+  const pCount = Array.isArray(d.penalties) ? d.penalties.length : 0;
+  const hasCh = Boolean(d.challenge && typeof d.challenge === 'object');
+  box.className = 'px-3 py-2 rounded-xl text-xs font-bold bg-emerald-500/15 border border-emerald-400/35 text-emerald-200';
+  box.textContent = isDe
+    ? `✅ Bereit: ${tCount} Aufgaben · ${rCount} Belohnungen · ${pCount} Regeln${hasCh ? ' · Challenge' : ''}`
+    : `✅ 校验通过：${tCount} 项任务 · ${rCount} 项奖励 · ${pCount} 条警钟${hasCh ? ' · 含特训营' : ''}`;
 }
 
 function closeBulkJsonModal(): void {
@@ -2130,12 +2267,12 @@ async function applyBulkJsonImport(): Promise<void> {
   }
 
   try {
-    const clean = raw
-      .replace(/^```json\s*/i, '')
-      .replace(/^```\s*/i, '')
-      .replace(/```\s*$/i, '')
-      .trim();
-    const parsed = JSON.parse(clean) as RawBulkJson;
+    const extracted = extractJsonFromAiOutput<RawBulkJson>(raw);
+    if (!extracted.ok || !extracted.data) {
+      toast(state.lang === 'de' ? '❌ Ungültiges JSON' : '❌ JSON 格式不符合规范', 'warn');
+      return;
+    }
+    const parsed = extracted.data;
     const mode = getInputValue('bulk-import-mode');
 
     const hasTasks = Array.isArray(parsed.tasks);
@@ -2262,6 +2399,12 @@ Object.assign(window, {
   saveParentPin,
   clearParentPin,
   toggleFullscreenMode,
+  switchParentTab,
+  switchRulesSubTab,
+  switchSubjectFilter,
+  approveAllPendingRequests,
+  pasteBulkJsonFromClipboard,
+  previewBulkJsonInput,
   toggleSection,
   expandOrCollapseAll,
   toggleLang,

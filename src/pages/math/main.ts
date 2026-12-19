@@ -1,6 +1,11 @@
 import '@styles/app.css';
 import '@styles/math.css';
-import { GrowthCore, registerServiceWorker } from '@core/index';
+import {
+  GrowthCore,
+  extractJsonFromAiOutput,
+  readClipboardText,
+  registerServiceWorker,
+} from '@core/index';
 import { DEFAULT_SHEETS, cloneDefaultSheets } from './defaultSheets';
 import { I18N, isValidUiLang, type I18nKey } from './i18n';
 import { formatMathHtml, formatStepOptionHtml, renderPdfPagesInto } from './print';
@@ -1177,7 +1182,7 @@ async function saveSessionRecord(nextAction: SaveNextAction): Promise<void> {
           : '✅ 记录已保存，正在前往每日任务打卡...'
     );
     setTimeout(() => {
-      window.location.href = '/checkin.html';
+      window.location.href = '/checkin.html?from=math';
     }, 750);
   } else if (nextAction === 'ai') {
     openImportModal();
@@ -1660,6 +1665,46 @@ async function applyParsedWorksheet(parsed: ParsedWorksheetInput): Promise<void>
   openPdfPreview();
 }
 
+async function pasteMathJsonFromClipboard(): Promise<void> {
+  const text = await readClipboardText();
+  const ta = byId<HTMLTextAreaElement>('json-paste-input');
+  if (text && ta) {
+    ta.value = text;
+    previewMathJsonInput();
+    showToast(uiLang === 'zh' ? '📥 已从剪贴板粘贴' : '📥 Pasted from clipboard');
+  } else {
+    showToast(uiLang === 'zh' ? '请手动粘贴 JSON 内容' : 'Please paste manually');
+  }
+}
+
+function previewMathJsonInput(): void {
+  const box = byId('math-json-preview');
+  if (!box) return;
+  const raw = byId<HTMLTextAreaElement>('json-paste-input')?.value.trim() || '';
+  if (!raw) {
+    box.classList.add('hidden');
+    return;
+  }
+  const res = extractJsonFromAiOutput<ParsedWorksheetInput>(raw);
+  box.classList.remove('hidden');
+  const aLen = Array.isArray(res.data?.partA) ? res.data.partA.length : 0;
+  const bLen = Array.isArray(res.data?.partB) ? res.data.partB.length : 0;
+  if (!res.ok || aLen + bLen === 0) {
+    box.className = 'px-3 py-2 rounded-xl text-xs font-bold bg-rose-50 border border-rose-200 text-rose-700';
+    box.textContent =
+      uiLang === 'zh'
+        ? '⚠️ JSON 尚未完整或缺少 partA / partB 题目'
+        : '⚠️ JSON incomplete or missing partA / partB';
+    return;
+  }
+  const title = res.data?.title || 'Arbeitsblatt';
+  box.className = 'px-3 py-2 rounded-xl text-xs font-bold bg-emerald-50 border border-emerald-200 text-emerald-800';
+  box.textContent =
+    uiLang === 'zh'
+      ? `✅ 校验通过：「${title}」· A卷 ${aLen} 题 · B卷 ${bLen} 题`
+      : `✅ Ready: "${title}" · Part A ${aLen} · Part B ${bLen}`;
+}
+
 async function importFromJsonText(): Promise<void> {
   const ta = byId<HTMLTextAreaElement>('json-paste-input');
   const raw = ta?.value.trim() || '';
@@ -1668,13 +1713,11 @@ async function importFromJsonText(): Promise<void> {
     return;
   }
   try {
-    const clean = raw
-      .replace(/^```json\s*/i, '')
-      .replace(/^```\s*/i, '')
-      .replace(/```\s*$/i, '')
-      .trim();
-    await applyParsedWorksheet(JSON.parse(clean) as ParsedWorksheetInput);
+    const extracted = extractJsonFromAiOutput<ParsedWorksheetInput>(raw);
+    if (!extracted.ok || !extracted.data) throw new Error('Invalid JSON');
+    await applyParsedWorksheet(extracted.data);
     if (ta) ta.value = '';
+    byId('math-json-preview')?.classList.add('hidden');
   } catch {
     showToast(uiLang === 'zh' ? '❌ JSON 格式无效，请重新复制' : '❌ Invalid JSON format');
   }
@@ -1861,6 +1904,8 @@ Object.assign(window, {
   switchMathRankTab,
   updateDynamicPrompt,
   copyDynamicPrompt,
+  pasteMathJsonFromClipboard,
+  previewMathJsonInput,
   importFromJsonText,
   restoreDefaultSheets,
   deduplicateWorksheets,

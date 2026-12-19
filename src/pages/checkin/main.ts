@@ -550,6 +550,25 @@ function renderTasksList(): void {
   setText('tasks-section-heading', isDe ? 'Heutige Aufgaben' : '今日挑战任务');
   setText('tasks-done-summary', `${doneCount} / ${totalActive}`);
 
+  const pendingTaskCount = (state.pendingRequests || []).filter((r) => r.type === 'task').length;
+  setText(
+    'quick-checkin-status',
+    isDe
+      ? `Heute: ${doneCount} / ${totalActive} erledigt`
+      : `今日进度：${doneCount} / ${totalActive} 已完成`
+  );
+  setText(
+    'quick-checkin-sub',
+    pendingTaskCount > 0
+      ? isDe
+        ? `${pendingTaskCount} warten auf Eltern-Freigabe`
+        : `${pendingTaskCount} 项等待家长审核`
+      : isDe
+        ? 'Tippe rechts zum schnellen Check-in'
+        : '点右侧按钮直达今日任务打卡'
+  );
+  setText('btn-jump-tasks', isDe ? '⚔️ Aufgaben ↓' : '⚔️ 去打卡 ↓');
+
   container.innerHTML = enriched
     .map(({ task, st }) => {
       const title = escapeHtml(isDe ? task.de || task.zh : task.zh);
@@ -593,10 +612,16 @@ function renderTasksList(): void {
 
       const safeId = escapeHtml(task.id);
       let actionHtml = '';
-      if (st.code === 'pending') {
-        actionHtml = `<span class="px-3 py-2 rounded-xl bg-amber-500/20 border border-amber-400/40 text-amber-200 text-xs font-bold whitespace-nowrap">⏳ ${
-          isDe ? 'Prüfung' : '审核中'
-        }</span>`;
+      if (st.code === 'pending' && st.pendingReq) {
+        const reqId = escapeHtml(st.pendingReq.id);
+        actionHtml = `<div class="flex items-center gap-1.5">
+          <span class="px-2.5 py-1.5 rounded-xl bg-amber-500/20 border border-amber-400/40 text-amber-200 text-xs font-bold whitespace-nowrap">⏳ ${
+            isDe ? 'Prüfung' : '审核中'
+          }</span>
+          <button type="button" data-action="withdraw-task" data-req-id="${reqId}" class="px-2 py-1.5 rounded-xl bg-white/10 hover:bg-rose-500/25 text-slate-300 hover:text-rose-200 text-xs font-bold transition-colors whitespace-nowrap" title="${
+            isDe ? 'Zurückziehen' : '撤回申请'
+          }">${isDe ? '✕' : '撤回'}</button>
+        </div>`;
       } else if (st.code === 'done') {
         actionHtml = `<span class="px-3 py-2 rounded-xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-xs font-bold whitespace-nowrap">✅ ${
           isDe ? 'Erledigt' : '已完成'
@@ -882,6 +907,42 @@ async function submitTaskRequest(taskId: string): Promise<void> {
     'info'
   );
   renderAll();
+}
+
+async function withdrawPendingTask(reqId: string): Promise<void> {
+  if (!Array.isArray(state.pendingRequests)) return;
+  const idx = state.pendingRequests.findIndex((r) => r.id === reqId);
+  if (idx === -1) return;
+  state.pendingRequests.splice(idx, 1);
+  await saveState();
+  showToast(state.lang === 'de' ? '↩️ Anfrage zurückgezogen' : '↩️ 已撤回该打卡申请', 'info');
+  renderAll();
+}
+
+function scrollToTasksPanel(): void {
+  switchTab('tasks');
+  byId('panel-tasks')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function applySubjectHandoffBanner(): void {
+  const from = new URLSearchParams(window.location.search).get('from');
+  if (!from) return;
+  const banner = byId('subject-handoff-banner');
+  const txt = byId('subject-handoff-text');
+  if (!banner || !txt) return;
+  const isDe = state.lang === 'de';
+  const labels: Record<string, { zh: string; de: string }> = {
+    diktat: { zh: '德语听写', de: 'Deutsch-Diktat' },
+    chinese: { zh: '中文笔顺', de: 'Chinesisch-Hanzi' },
+    math: { zh: '数学探险', de: 'Mathe-Abenteuer' },
+  };
+  const label = labels[from];
+  if (!label) return;
+  txt.textContent = isDe
+    ? `🎉 ${label.de} abgeschlossen! Tippe unten auf die passende Aufgabe zum Einreichen.`
+    : `🎉 刚完成「${label.zh}」并已归档！快在下方点击对应任务提交打卡领奖吧！`;
+  banner.classList.remove('hidden');
+  setTimeout(() => scrollToTasksPanel(), 220);
 }
 
 async function submitRewardRequest(rewardId: string): Promise<void> {
@@ -1495,10 +1556,21 @@ function bindEvents(): void {
   byId('box-close-btn')?.addEventListener('click', closeLegendaryBoxModal);
   byId('btn-claim-legendary')?.addEventListener('click', () => void claimLegendaryBox());
 
+  byId('btn-jump-tasks')?.addEventListener('click', scrollToTasksPanel);
+  byId('btn-dismiss-handoff')?.addEventListener('click', () => {
+    byId('subject-handoff-banner')?.classList.add('hidden');
+  });
+
   // Event delegation for dynamically rendered lists
   byId('tasks-list')?.addEventListener('click', (e) => {
     const target = e.target as HTMLElement | null;
     if (!target) return;
+    const withdrawBtn = target.closest<HTMLElement>('[data-action="withdraw-task"]');
+    if (withdrawBtn?.dataset.reqId) {
+      e.stopPropagation();
+      void withdrawPendingTask(withdrawBtn.dataset.reqId);
+      return;
+    }
     const actionBtn = target.closest<HTMLElement>('[data-action="submit-task"]');
     if (actionBtn?.dataset.id) {
       e.stopPropagation();
@@ -1599,6 +1671,7 @@ async function init(): Promise<void> {
           state = { ...state, ...directRemote };
           localStorage.setItem(MAIN_STATE_KEY, JSON.stringify(state));
           renderAll();
+          applySubjectHandoffBanner();
           return;
         }
       }
@@ -1610,6 +1683,7 @@ async function init(): Promise<void> {
   const remote = await GrowthCore.pullMainState();
   if (remote) state = { ...state, ...remote };
   renderAll();
+  applySubjectHandoffBanner();
 }
 
 if (document.readyState === 'loading') {

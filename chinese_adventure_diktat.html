@@ -306,7 +306,8 @@
             <label class="text-xs font-black text-stone-700" data-i18n="impStep2Title">2. 粘贴返回的 JSON</label>
             <button type="button" onclick="pasteFromClipboardToJson()" class="text-[11px] font-extrabold text-teal-700 hover:underline">📥 <span data-i18n="btnPasteJson">粘贴</span></button>
           </div>
-          <textarea id="import-json-input" rows="5" data-i18n-placeholder="impJsonPlaceholder" placeholder='{"title":"...","story":"...","chars":[...]}' class="w-full px-3 py-2 rounded-xl border border-stone-300 text-xs font-mono bg-white focus:outline-none focus:border-teal-600"></textarea>
+          <textarea id="import-json-input" oninput="previewHanziJsonInput()" rows="5" data-i18n-placeholder="impJsonPlaceholder" placeholder='{"title":"...","story":"...","chars":[...]}' class="w-full px-3 py-2 rounded-xl border border-stone-300 text-xs font-mono bg-white focus:outline-none focus:border-teal-600"></textarea>
+          <div id="hanzi-json-preview" class="hidden mt-1.5 px-3 py-2 rounded-xl text-xs font-bold"></div>
         </div>
 
         <button type="button" onclick="importLessonFromJson()" class="w-full py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-sm shadow-md active:scale-95">

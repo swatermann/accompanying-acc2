@@ -578,7 +578,16 @@
                         </p>
                     </div>
 
-                    <textarea id="json-paste-input" rows="6" placeholder='请粘贴 AI 生成的 JSON 内容，例如：{"title":"...","sentences":[...]}' class="w-full p-3 rounded-2xl border border-slate-200 text-xs font-mono focus:outline-none focus:border-brand-500"></textarea>
+                    <div class="space-y-1.5">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-xs font-bold text-slate-600">JSON 输入区</span>
+                            <button type="button" onclick="pasteDiktatJsonFromClipboard()" id="ui-btn-paste-json" class="px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 font-bold text-xs hover:bg-emerald-100 transition-colors">
+                                📥 一键粘贴
+                            </button>
+                        </div>
+                        <textarea id="json-paste-input" oninput="previewDiktatJsonInput()" rows="6" placeholder='请粘贴 AI 生成的 JSON 内容，例如：{"title":"...","sentences":[...]}' class="w-full p-3 rounded-2xl border border-slate-200 text-xs font-mono focus:outline-none focus:border-brand-500"></textarea>
+                        <div id="diktat-json-preview" class="hidden px-3 py-2 rounded-xl text-xs font-bold"></div>
+                    </div>
 
                     <button type="button" onclick="importFromJsonText()" id="ui-btn-parse-json" class="w-full py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-lg transition flex items-center justify-center gap-2">
                         <i class="fa-solid fa-file-code"></i> 解析 JSON 并云端同步

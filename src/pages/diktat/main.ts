@@ -3,6 +3,8 @@ import '@styles/diktat.css';
 import {
   GrowthCore,
   escapeHtml,
+  extractJsonFromAiOutput,
+  readClipboardText,
   registerServiceWorker,
   type LangCode,
 } from '@core/index';
@@ -1715,7 +1717,7 @@ async function completeSession(redirectToCheckin = false): Promise<void> {
         : '✅ 学习记录已保存，正在前往每日任务列表打卡...'
     );
     setTimeout(() => {
-      window.location.href = '/checkin.html';
+      window.location.href = '/checkin.html?from=diktat';
     }, 750);
     return;
   }
@@ -1844,6 +1846,46 @@ async function applyParsedPassage(parsed: ParsedPassageInput, maxSentences = 99)
   );
 }
 
+async function pasteDiktatJsonFromClipboard(): Promise<void> {
+  const text = await readClipboardText();
+  const input = byId<HTMLTextAreaElement>('json-paste-input');
+  if (text && input) {
+    input.value = text;
+    previewDiktatJsonInput();
+    showToast(state.uiLang === 'de' ? '📥 Aus Zwischenablage eingefügt' : '📥 已从剪贴板粘贴');
+  } else {
+    showToast(state.uiLang === 'de' ? 'Bitte manuell einfügen' : '请手动粘贴 JSON 内容');
+  }
+}
+
+function previewDiktatJsonInput(): void {
+  const box = byId('diktat-json-preview');
+  if (!box) return;
+  const raw = byId<HTMLTextAreaElement>('json-paste-input')?.value.trim() || '';
+  if (!raw) {
+    box.classList.add('hidden');
+    return;
+  }
+  const de = state.uiLang === 'de';
+  const res = extractJsonFromAiOutput<ParsedPassageInput>(raw);
+  box.classList.remove('hidden');
+  if (!res.ok || !res.data || !Array.isArray(res.data.sentences) || res.data.sentences.length === 0) {
+    box.className = 'px-3 py-2 rounded-xl text-xs font-bold bg-rose-50 border border-rose-200 text-rose-700';
+    box.textContent = de
+      ? '⚠️ JSON noch unvollständig oder fehlende „sentences“'
+      : '⚠️ JSON 尚未完整或缺少 sentences 字段，请确认复制完整';
+    return;
+  }
+  const d = res.data;
+  const sentenceCount = d.sentences?.length ?? 0;
+  const title = d.title || (de ? 'Lesetext' : '未命名短文');
+  const focusCount = Array.isArray(d.focusWords) ? d.focusWords.length : 0;
+  box.className = 'px-3 py-2 rounded-xl text-xs font-bold bg-emerald-50 border border-emerald-200 text-emerald-800';
+  box.textContent = de
+    ? `✅ Bereit: „${title}“ · ${sentenceCount} Sätze · ${focusCount} Lernwörter`
+    : `✅ 校验通过：「${title}」· ${sentenceCount} 句 · ${focusCount} 个重点词`;
+}
+
 async function importFromJsonText(): Promise<void> {
   const input = byId<HTMLTextAreaElement>('json-paste-input');
   const raw = input?.value.trim() || '';
@@ -1852,17 +1894,15 @@ async function importFromJsonText(): Promise<void> {
     return;
   }
   try {
-    const cleanJson = raw
-      .replace(/^```json\s*/i, '')
-      .replace(/^```\s*/i, '')
-      .replace(/```\s*$/i, '')
-      .trim();
-    const parsed = JSON.parse(cleanJson) as ParsedPassageInput;
+    const extracted = extractJsonFromAiOutput<ParsedPassageInput>(raw);
+    if (!extracted.ok || !extracted.data) throw new Error('Invalid JSON');
+    const parsed = extracted.data;
     if (!Array.isArray(parsed.sentences) || parsed.sentences.length === 0) {
       throw new Error('Missing sentences');
     }
     await applyParsedPassage(parsed, 99);
     if (input) input.value = '';
+    byId('diktat-json-preview')?.classList.add('hidden');
   } catch {
     showToast(
       state.uiLang === 'de' ? '❌ Ungültiges JSON-Format' : '❌ JSON 格式解析失败，请确认粘贴完整'
@@ -2115,6 +2155,8 @@ Object.assign(window, {
   removeVocab,
   completeSession,
   copyAiPrompt,
+  pasteDiktatJsonFromClipboard,
+  previewDiktatJsonInput,
   importFromJsonText,
   // Preserve defaultPassages reference for debugging compatibility if needed
   defaultPassages,

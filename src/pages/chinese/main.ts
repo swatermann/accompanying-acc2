@@ -1,7 +1,13 @@
 import '@styles/app.css';
 import '@styles/hanzi.css';
 import HanziWriter from 'hanzi-writer';
-import { GrowthCore, escapeHtml, registerServiceWorker } from '@core/index';
+import {
+  GrowthCore,
+  escapeHtml,
+  extractJsonFromAiOutput,
+  readClipboardText,
+  registerServiceWorker,
+} from '@core/index';
 import {
   DEFAULT_LESSONS,
   I18N,
@@ -975,7 +981,7 @@ async function goToDailyCheckinAfterExam(): Promise<void> {
   await persistState();
   showToast(msg('⚔️ 正在前往每日冒险任务列表...', '⚔️ Weiter zu den Aufgaben...'));
   window.setTimeout(() => {
-    window.location.href = '/checkin.html';
+    window.location.href = '/checkin.html?from=chinese';
   }, 450);
 }
 
@@ -1259,13 +1265,41 @@ function copyHanziPrompt(): void {
 }
 
 async function pasteFromClipboardToJson(): Promise<void> {
-  try {
-    const text = await navigator.clipboard.readText();
-    const ta = byId<HTMLTextAreaElement>('import-json-input');
-    if (text && ta) ta.value = text;
-  } catch {
+  const text = await readClipboardText();
+  const ta = byId<HTMLTextAreaElement>('import-json-input');
+  if (text && ta) {
+    ta.value = text;
+    previewHanziJsonInput();
+    showToast(msg('📥 已从剪贴板粘贴', '📥 Aus Zwischenablage eingefügt'));
+  } else {
     showToast(msg('请手动长按粘贴', 'Bitte manuell einfügen'));
   }
+}
+
+function previewHanziJsonInput(): void {
+  const box = byId('hanzi-json-preview');
+  if (!box) return;
+  const raw = byId<HTMLTextAreaElement>('import-json-input')?.value.trim() || '';
+  if (!raw) {
+    box.classList.add('hidden');
+    return;
+  }
+  const res = extractJsonFromAiOutput<{
+    title?: string;
+    chars?: Array<{ char?: string }>;
+  }>(raw);
+  box.classList.remove('hidden');
+  const count = Array.isArray(res.data?.chars)
+    ? res.data.chars.filter((c) => Boolean(c?.char) && /[\u4e00-\u9fa5]/.test(String(c.char))).length
+    : 0;
+  if (!res.ok || count === 0) {
+    box.className = 'mt-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-rose-50 border border-rose-200 text-rose-700';
+    box.textContent = msg('⚠️ JSON 格式尚未完整或未识别到汉字', '⚠️ JSON unvollständig oder keine Hanzi erkannt');
+    return;
+  }
+  const title = res.data?.title || msg('新课生字', 'Neue Lektion');
+  box.className = 'mt-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-emerald-50 border border-emerald-200 text-emerald-800';
+  box.textContent = msg(`✅ 校验通过：「${title}」· 共 ${count} 个生字`, `✅ Bereit: „${title}“ · ${count} Zeichen`);
 }
 
 async function importLessonFromJson(): Promise<void> {
@@ -1279,17 +1313,13 @@ async function importLessonFromJson(): Promise<void> {
   }
 
   try {
-    const fence = '\x60\x60\x60';
-    const clean = raw
-      .replace(new RegExp('^' + fence + 'json\\s*', 'i'), '')
-      .replace(new RegExp('^' + fence + '\\s*', 'i'), '')
-      .replace(new RegExp(fence + '\\s*$', 'i'), '')
-      .trim();
-    const parsed = JSON.parse(clean) as {
+    const extracted = extractJsonFromAiOutput<{
       title?: string;
       story?: string;
       chars?: Array<{ char?: string; pinyin?: string; radical?: string; words?: string }>;
-    };
+    }>(raw);
+    if (!extracted.ok || !extracted.data) throw new Error('Invalid JSON');
+    const parsed = extracted.data;
     const validChars: HanziCharItem[] = (parsed?.chars || [])
       .filter((c) => Boolean(c?.char) && /[\u4e00-\u9fa5]/.test(String(c.char)))
       .map((c) => ({
@@ -1318,6 +1348,7 @@ async function importLessonFromJson(): Promise<void> {
 
     if (ta) ta.value = '';
     if (nameInput) nameInput.value = '';
+    byId('hanzi-json-preview')?.classList.add('hidden');
     closeImportModal();
     showToast(
       msg(
@@ -1490,6 +1521,7 @@ Object.assign(window, {
   restoreDefaultHanziLesson,
   copyHanziPrompt,
   pasteFromClipboardToJson,
+  previewHanziJsonInput,
   importLessonFromJson,
 });
 
