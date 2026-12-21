@@ -642,7 +642,7 @@ function renderAll(): void {
 
   // 6.5 番茄钟奖励计划与失败记录
   const pomoPlan = state.pomodoroRewardPlan || {
-    enabled: true,
+    enabled: false,
     rewardCoins: 10,
     rewardXp: 15,
     penaltyCoins: 10,
@@ -653,12 +653,12 @@ function renderAll(): void {
   const pomoCoinsEl = byId<HTMLInputElement>('pomo-reward-coins');
   const pomoXpEl = byId<HTMLInputElement>('pomo-reward-xp');
   const pomoPenaltyEl = byId<HTMLInputElement>('pomo-penalty-coins');
-  if (pomoEnabledEl) pomoEnabledEl.checked = pomoPlan.enabled !== false;
+  if (pomoEnabledEl) pomoEnabledEl.checked = Boolean(pomoPlan.enabled);
   if (pomoCoinsEl) pomoCoinsEl.value = String(pomoPlan.rewardCoins ?? 10);
   if (pomoXpEl) pomoXpEl.value = String(pomoPlan.rewardXp ?? 15);
   if (pomoPenaltyEl) pomoPenaltyEl.value = String(pomoPlan.penaltyCoins ?? 10);
   setText('pomo-plan-title', isDe ? '🍅 Pomodoro Belohnungsplan & Fehlschläge' : '🍅 番茄钟奖励计划与失败记录');
-  setText('ui-pomo-plan-enabled', isDe ? 'Aktiv' : '启用');
+  setText('ui-pomo-plan-enabled', isDe ? 'Aktiv (ab 15 Min. Fokus)' : '启用（仅 ≥15 分钟专注生效）');
   setText('ui-pomo-reward-coins', isDe ? 'Münzen' : '完成金币');
   setText('ui-pomo-reward-xp', isDe ? 'XP' : '完成 XP');
   setText('ui-pomo-penalty-coins', isDe ? 'Strafe' : '切出扣币');

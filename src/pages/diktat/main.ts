@@ -86,6 +86,10 @@ let currentUtterance: SpeechSynthesisUtterance | null = null;
 let playbackSessionId = 0;
 let activeSpeechQueue: string[] = [];
 let activeQueueIndex = 0;
+let currentSpokenText = '';
+let currentSpokenCharIndex = 0;
+let currentSegmentOnFinished: (() => void) | null = null;
+let pausedRemainingSpeechText = '';
 let toastTimeout: ReturnType<typeof setTimeout> | null = null;
 
 function byId<T extends HTMLElement = HTMLElement>(id: string): T | null {
@@ -1263,6 +1267,10 @@ function stopAllAudioPlayback(): void {
   }
   clearActiveSpeechSynthesis();
   clearActiveAudioElement();
+  currentSpokenText = '';
+  currentSpokenCharIndex = 0;
+  currentSegmentOnFinished = null;
+  pausedRemainingSpeechText = '';
   state.playStatus = 'idle';
   byId('chunk-status-pill')?.classList.add('hidden');
   updatePlayButtonVisual();
@@ -1295,6 +1303,15 @@ function togglePlayPauseSentence(): void {
         stopAllAudioPlayback();
         playQueueFrom(activeQueueIndex, playbackSessionId);
       });
+      return;
+    }
+    if (pausedRemainingSpeechText) {
+      const remaining = pausedRemainingSpeechText;
+      const onDone = currentSegmentOnFinished;
+      pausedRemainingSpeechText = '';
+      state.playStatus = 'playing';
+      updatePlayButtonVisual();
+      speakGermanSegment(remaining, state.speechRate, onDone, playbackSessionId);
       return;
     }
     if (
@@ -1393,12 +1410,23 @@ function speakGermanSegment(
   const deVoice = getNativeGermanVoice();
   const isWeChat = /MicroMessenger/i.test(navigator.userAgent);
 
+  currentSpokenText = spokenText;
+  currentSpokenCharIndex = 0;
+  currentSegmentOnFinished = onFinished;
+  pausedRemainingSpeechText = '';
+
   if (deVoice && !isWeChat && 'speechSynthesis' in window) {
     const utterance = new SpeechSynthesisUtterance(spokenText);
     utterance.voice = deVoice;
     utterance.lang = 'de-DE';
     utterance.rate = rate;
     currentUtterance = utterance;
+    utterance.onboundary = (ev) => {
+      if (sessionId !== playbackSessionId || currentUtterance !== utterance) return;
+      if (typeof ev.charIndex === 'number' && ev.charIndex >= 0) {
+        currentSpokenCharIndex = ev.charIndex;
+      }
+    };
     utterance.onend = () => {
       if (sessionId !== playbackSessionId || currentUtterance !== utterance) return;
       currentUtterance = null;
@@ -1584,10 +1612,42 @@ function setSpeechRate(rate: number): void {
       btnNormal.className = 'px-4 py-2 rounded-lg text-xs font-semibold text-slate-500 transition';
     }
   }
+  const targetAudioRate = rate < 0.8 ? 0.82 : 1.0;
+
   if (state.playStatus === 'playing') {
-    restartCurrentSentence();
-  } else {
-    stopAllAudioPlayback();
+    // 1. HTMLAudioElement (cloud TTS): pause, adjust playbackRate, and resume from exact timestamp
+    if (currentAudioPlayer && currentAudioPlayer.src) {
+      const audio = currentAudioPlayer;
+      audio.pause();
+      audio.playbackRate = targetAudioRate;
+      const sessionId = playbackSessionId;
+      audio.play().catch(() => {
+        if (sessionId !== playbackSessionId) return;
+      });
+      return;
+    }
+    // 2. Web Speech API: continue from last spoken word boundary at the new speed
+    if (currentUtterance && currentSpokenText) {
+      const remaining = currentSpokenText.slice(currentSpokenCharIndex).trim() || currentSpokenText;
+      const onDone = currentSegmentOnFinished;
+      const sessionId = playbackSessionId;
+      clearActiveSpeechSynthesis();
+      speakGermanSegment(remaining, rate, onDone, sessionId);
+      return;
+    }
+    // 3. In inter-chunk gap (chunkTimer active): next chunk will automatically use updated state.speechRate
+    return;
+  }
+
+  if (state.playStatus === 'paused') {
+    if (currentAudioPlayer && currentAudioPlayer.src) {
+      currentAudioPlayer.playbackRate = targetAudioRate;
+      return;
+    }
+    if (currentUtterance && currentSpokenText) {
+      pausedRemainingSpeechText = currentSpokenText.slice(currentSpokenCharIndex).trim() || currentSpokenText;
+      clearActiveSpeechSynthesis();
+    }
   }
 }
 

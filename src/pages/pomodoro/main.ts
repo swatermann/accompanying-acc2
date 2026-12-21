@@ -52,6 +52,7 @@ const RING_CENTER = 120;
 const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
 const FOCUS_STEPS = [5, 10, 15, 20, 25, 30];
 const BREAK_STEPS = [1, 5, 10];
+const MIN_REWARD_FOCUS_MINUTES = 15;
 const PENDING_FAIL_STORAGE_KEY = 'accompanying_pomo_pending_fail_v1';
 
 const QUICK_TAGS: BilingualTag[] = [
@@ -64,7 +65,7 @@ const QUICK_TAGS: BilingualTag[] = [
 ];
 
 const DEFAULT_REWARD_PLAN: PomodoroRewardPlan = {
-  enabled: true,
+  enabled: false,
   rewardCoins: 10,
   rewardXp: 15,
   penaltyCoins: 10,
@@ -310,12 +311,27 @@ function renderQuickTags(): void {
   }).join('');
 }
 
+function isRewardEligibleSession(): boolean {
+  return Boolean(rewardPlan.enabled) && mode === 'focus' && selectedMinutes >= MIN_REWARD_FOCUS_MINUTES;
+}
+
 function renderRewardPlanBanner(): void {
   const de = lang === 'de';
   if (!rewardPlan.enabled) {
     setText(
       'ui-reward-plan-text',
-      de ? '🎁 Belohnungsplan deaktiviert' : '🎁 奖励计划已暂停（仅记录专注时长）'
+      de
+        ? '🎁 Belohnungen deaktiviert (nur im Elternbereich aktivierbar)'
+        : '🎁 奖励默认关闭（需家长在后台开启，当前仅计时）'
+    );
+    return;
+  }
+  if (!isRewardEligibleSession()) {
+    setText(
+      'ui-reward-plan-text',
+      de
+        ? `🎁 Belohnung erst ab ${MIN_REWARD_FOCUS_MINUTES} Min. Fokus (aktuell freiwillig, ohne Punkte)`
+        : `🎁 仅 ≥${MIN_REWARD_FOCUS_MINUTES} 分钟专注可获奖励（当前为自由计时，无奖惩）`
     );
     return;
   }
@@ -542,7 +558,7 @@ function triggerFocusFailure(reason: string): void {
   remainingSeconds = left;
   stopTick();
 
-  const penalty = rewardPlan.enabled ? Math.max(0, Number(rewardPlan.penaltyCoins) || 0) : 0;
+  const penalty = isRewardEligibleSession() ? Math.max(0, Number(rewardPlan.penaltyCoins) || 0) : 0;
   const taskLabel = (byId<HTMLInputElement>('inp-task-label')?.value || '').trim();
   const entry: PomodoroFailLog = {
     id: `pomo_fail_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
@@ -600,6 +616,7 @@ function setMinutes(mins: number): void {
   totalSeconds = mins * 60;
   remainingSeconds = totalSeconds;
   failPenaltyTriggered = false;
+  renderRewardPlanBanner();
   renderTimerVisual();
 }
 
@@ -650,16 +667,17 @@ function finishCycle(): void {
     todayStats.completedCount += 1;
     todayStats.totalMinutes += selectedMinutes;
     const taskLabel = (byId<HTMLInputElement>('inp-task-label')?.value || '').trim();
+    const eligible = isRewardEligibleSession();
     recentLogs.unshift({
       id: `pomo_done_${Date.now()}`,
       ts: Date.now(),
       taskLabel: taskLabel || (de ? 'Fokus' : '专注'),
       minutes: selectedMinutes,
       status: 'done',
-      coinsDelta: rewardPlan.enabled ? Number(rewardPlan.rewardCoins) || 0 : 0,
+      coinsDelta: eligible ? Number(rewardPlan.rewardCoins) || 0 : 0,
     });
     recentLogs = recentLogs.slice(0, 30);
-    if (rewardPlan.enabled && (rewardPlan.rewardCoins > 0 || rewardPlan.rewardXp > 0)) {
+    if (eligible && (rewardPlan.rewardCoins > 0 || rewardPlan.rewardXp > 0)) {
       void GrowthCore.grantReward({
         pts: Number(rewardPlan.rewardCoins) || 0,
         xp: Number(rewardPlan.rewardXp) || 0,
