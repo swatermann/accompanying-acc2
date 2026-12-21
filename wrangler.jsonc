@@ -6,5 +6,13 @@
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS"
+  },
+  "previews": {
+    "kv_namespaces": [
+      {
+        "binding": "ACCOMPANYING_KV",
+        "id": "1fc7f1a734ac4528b73f0f35e5c4aa71"
+      }
+    ]
   }
 }
