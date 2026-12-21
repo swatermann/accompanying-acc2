@@ -8,6 +8,7 @@ import {
   escapeHtml,
   getStageInfo,
   isSoundEnabled,
+  playSound,
   registerServiceWorker,
   setSoundEnabled,
   showToast,
@@ -133,6 +134,18 @@ const THEME_RELICS: Record<string, RelicDef[]> = {
     { id: 'r3', icon: '💎', xpCost: 35, bonusXp: 14, unlockStage: 5, zh: '月光水晶独角冠', de: 'Mondstein-Diadem' },
     { id: 'r4', icon: '👑', xpCost: 50, bonusXp: 24, unlockStage: 7, zh: '银河梦幻女王皇冠', de: 'Galaxie-Königinnenkrone' },
   ],
+  kungfupanda: [
+    { id: 'r1', icon: '🥟', xpCost: 10, bonusXp: 3, unlockStage: 1, zh: '秘制热腾腾包子', de: 'Meister-Baozi' },
+    { id: 'r2', icon: '🎋', xpCost: 20, bonusXp: 7, unlockStage: 3, zh: '翡翠竹林练功杖', de: 'Bambus-Trainingsstab' },
+    { id: 'r3', icon: '📜', xpCost: 35, bonusXp: 14, unlockStage: 5, zh: '无字神龙秘籍卷轴', de: 'Goldene Drachenrolle' },
+    { id: 'r4', icon: '🐉', xpCost: 50, bonusXp: 24, unlockStage: 7, zh: '乌龟大师智慧禅杖', de: 'Oogways Weisheitsstab' },
+  ],
+  nezha: [
+    { id: 'r1', icon: '⭕', xpCost: 10, bonusXp: 3, unlockStage: 1, zh: '纯金乾坤圈', de: 'Goldener Qiankun-Ring' },
+    { id: 'r2', icon: '🎀', xpCost: 20, bonusXp: 7, unlockStage: 3, zh: '七尺赤焰混天绫', de: 'Rotes Huntian-Band' },
+    { id: 'r3', icon: '🔱', xpCost: 35, bonusXp: 14, unlockStage: 5, zh: '烈火金尖枪', de: 'Flammender Feuerspeer' },
+    { id: 'r4', icon: '🔥', xpCost: 50, bonusXp: 24, unlockStage: 7, zh: '御风赤焰风火轮', de: 'Wind-und-Feuer-Räder' },
+  ],
 };
 
 const WHEEL_PRIZES: WheelPrize[] = [
@@ -214,6 +227,10 @@ function playTone(
 }
 
 function playCelebrateSound(): void {
+  if (state.theme === 'kungfupanda' || state.theme === 'nezha') {
+    playSound('ultimate', 12, state.theme);
+    return;
+  }
   playTone(523.25, 0.12, 'triangle', 0.14);
   setTimeout(() => playTone(659.25, 0.12, 'triangle', 0.14), 90);
   setTimeout(() => playTone(783.99, 0.2, 'triangle', 0.15), 180);
@@ -456,6 +473,8 @@ function renderAll(): void {
     space: '🛸',
     football: '⚽',
     unicorn: '🌈',
+    kungfupanda: '🥟',
+    nezha: '🪷',
     dragon: '🥚',
   };
   const rIcon = resIconMap[state.theme] || '🥚';
@@ -1245,6 +1264,18 @@ function triggerUltimateStageSkill(): void {
       emojis: ['🦄', '🌈', '🍬', '💖'],
       color: 'rgba(244,114,182,0.85)',
     },
+    kungfupanda: {
+      zh: '🐼 无极拈花指 · 咚！神龙气功破！',
+      de: '🐼 Skadoosh! Goldene Drachen-Chi-Welle!',
+      emojis: ['🐼', '🥟', '🎋', '💥'],
+      color: 'rgba(74,222,128,0.88)',
+    },
+    nezha: {
+      zh: '🔥 三头六臂 · 风火乾坤破！',
+      de: '🔥 Wind-und-Feuer-Lotus-Inferno!',
+      emojis: ['🔥', '🪷', '⚡', '💫'],
+      color: 'rgba(239,68,68,0.9)',
+    },
     dragon: {
       zh: '🔥 烈焰龙息 · 焚天冲击！',
       de: '🔥 Drachen-Feueratem!',
@@ -1270,6 +1301,8 @@ function handleStageTap(): void {
     space: ['🚀', '💎', '✨', '🌟'],
     football: ['⚽', '🏆', '🔥', '👟'],
     unicorn: ['🦄', '🌈', '🍬', '💖'],
+    kungfupanda: ['🐼', '🥟', '🎋', '👊'],
+    nezha: ['🔥', '🪷', '⚡', '✨'],
     dragon: ['🔥', '✨', '🔮', '⭐'],
   };
   const baseEmojis = baseMap[state.theme] || baseMap.dragon;
@@ -1286,25 +1319,61 @@ function handleStageTap(): void {
       pill.classList.remove('hidden');
       pill.textContent = isDe ? '💥 Lv.3 Explosion' : '💥 3级烈焰爆燃';
     }
-    spawnCheckinStageParticles(baseEmojis, 12, 'rgba(244,63,94,0.75)');
-    playTone(740, 0.15, 'triangle', 0.13);
+    spawnCheckinStageParticles(
+      baseEmojis,
+      12,
+      state.theme === 'kungfupanda' ? 'rgba(250,204,21,0.82)' : 'rgba(244,63,94,0.75)'
+    );
+    if (state.theme === 'kungfupanda' || state.theme === 'nezha') {
+      playSound('tap', comboCount, state.theme);
+    } else {
+      playTone(740, 0.15, 'triangle', 0.13);
+    }
   } else if (comboCount >= 6) {
     if (pill) {
       pill.classList.remove('hidden');
       pill.textContent = isDe ? '🔥 Lv.2 Resonanz' : '🔥 2级蓄力共鸣';
     }
-    spawnCheckinStageParticles(baseEmojis, 9, 'rgba(249,115,22,0.7)');
-    playTone(620, 0.12, 'sine', 0.12);
+    spawnCheckinStageParticles(
+      baseEmojis,
+      9,
+      state.theme === 'kungfupanda' ? 'rgba(74,222,128,0.75)' : 'rgba(249,115,22,0.7)'
+    );
+    if (state.theme === 'kungfupanda' || state.theme === 'nezha') {
+      playSound('tap', comboCount, state.theme);
+    } else {
+      playTone(620, 0.12, 'sine', 0.12);
+    }
   } else if (comboCount >= 3) {
     if (pill) {
       pill.classList.remove('hidden');
       pill.textContent = isDe ? '⚡ Lv.1 Erwachen' : '⚡ 1级微光觉醒';
     }
-    spawnCheckinStageParticles(baseEmojis, 7, 'rgba(250,204,21,0.65)');
-    playTone(520, 0.1, 'sine', 0.1);
+    spawnCheckinStageParticles(
+      baseEmojis,
+      7,
+      state.theme === 'nezha' ? 'rgba(251,146,60,0.75)' : 'rgba(250,204,21,0.65)'
+    );
+    if (state.theme === 'kungfupanda' || state.theme === 'nezha') {
+      playSound('tap', comboCount, state.theme);
+    } else {
+      playTone(520, 0.1, 'sine', 0.1);
+    }
   } else {
-    spawnCheckinStageParticles(baseEmojis, 5, 'rgba(148,163,184,0.45)');
-    playTone(440 + comboCount * 22, 0.08, 'sine', 0.08);
+    spawnCheckinStageParticles(
+      baseEmojis,
+      5,
+      state.theme === 'kungfupanda'
+        ? 'rgba(74,222,128,0.55)'
+        : state.theme === 'nezha'
+          ? 'rgba(249,115,22,0.6)'
+          : 'rgba(148,163,184,0.45)'
+    );
+    if (state.theme === 'kungfupanda' || state.theme === 'nezha') {
+      playSound('tap', comboCount, state.theme);
+    } else {
+      playTone(440 + comboCount * 22, 0.08, 'sine', 0.08);
+    }
   }
   setTimeout(() => {
     if (Date.now() - lastTapTime >= 1500 && pill) pill.classList.add('hidden');
@@ -1315,7 +1384,11 @@ async function cycleTheme(): Promise<void> {
   const next = GrowthThemes.getNextTheme(state.theme);
   state.theme = next.id;
   await saveState();
-  playTone(660, 0.14, 'triangle', 0.12);
+  if (state.theme === 'kungfupanda' || state.theme === 'nezha') {
+    playSound('coin', 1, state.theme);
+  } else {
+    playTone(660, 0.14, 'triangle', 0.12);
+  }
   renderAll();
 }
 

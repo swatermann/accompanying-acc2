@@ -369,21 +369,33 @@ function handleStageTap(): void {
   const theme = GrowthThemes.get(state.theme);
   const emojis = theme.tapEmojis || ['🔥', '✨', '🔮', '⭐'];
 
+  const ringColorMap: Record<string, string> = {
+    kungfupanda: 'rgba(74,222,128,0.82)',
+    nezha: 'rgba(249,115,22,0.88)',
+  };
+  const ringColor = ringColorMap[state.theme] || 'rgba(251,191,36,0.6)';
+
   if (comboCount >= 12) {
     comboCount = 0;
-    playSound('ultimate');
+    playSound('ultimate', 12, state.theme);
     if (pill) {
       pill.classList.remove('hidden');
       pill.textContent = isDe ? '👑 Lv.4 ULTIMATIV!' : '👑 4级终极奥义！';
     }
-    spawnStageParticles(wrap, ['👑', '🌟', '✨', '🌈'], 16, 'rgba(250,204,21,0.85)');
+    const ultEmojis =
+      state.theme === 'kungfupanda'
+        ? ['🐼', '🥟', '🎋', '💥']
+        : state.theme === 'nezha'
+          ? ['🔥', '🪷', '⚡', '💫']
+          : ['👑', '🌟', '✨', '🌈'];
+    spawnStageParticles(wrap, ultEmojis, 16, state.theme === 'nezha' ? 'rgba(239,68,68,0.9)' : 'rgba(250,204,21,0.85)');
   } else {
-    playSound('tap', comboCount);
+    playSound('tap', comboCount, state.theme);
     if (comboCount >= 3 && pill) {
       pill.classList.remove('hidden');
       pill.textContent = `⚡ Lv.${comboCount >= 6 ? 2 : 1}`;
     }
-    spawnStageParticles(wrap, emojis, comboCount >= 6 ? 10 : 6, 'rgba(251,191,36,0.6)');
+    spawnStageParticles(wrap, emojis, comboCount >= 6 ? 10 : 6, ringColor);
   }
 
   setTimeout(() => {
@@ -515,7 +527,7 @@ function bindEvents(): void {
   byId('btn-cycle-theme')?.addEventListener('click', async () => {
     const next = GrowthThemes.getNextTheme(state.theme);
     state.theme = next.id;
-    playSound('coin');
+    playSound('coin', 1, state.theme);
     await GrowthCore.pushMainState(state);
     renderAll();
   });

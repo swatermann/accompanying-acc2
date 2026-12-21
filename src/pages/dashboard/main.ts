@@ -79,7 +79,7 @@ function setText(id: string, text: string): void {
 }
 
 function playCelebrateSound(): void {
-  playSound('ultimate');
+  playSound('ultimate', 1, state.theme);
 }
 
 function toggleDashboardAudio(): void {
@@ -445,6 +445,8 @@ function renderDashboard(forceRebuild = false): void {
       space: '🛸',
       football: '⚽',
       unicorn: '🌈',
+      kungfupanda: '🥟',
+      nezha: '🪷',
       dragon: '🥚',
     };
     setText('dash-stage-pill', isDe ? `Stufe ${info.stageNum} / 9` : `阶段 ${info.stageNum} / 9`);
@@ -562,6 +564,7 @@ function animationLoop(): void {
 async function cycleTheme(): Promise<void> {
   const next = GrowthThemes.getNextTheme(state.theme);
   state.theme = next.id;
+  playSound('coin', 1, state.theme);
   await GrowthCore.pushMainState(state);
   renderDashboard(true);
 }

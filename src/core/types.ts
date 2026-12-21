@@ -1,4 +1,4 @@
-export type ThemeId = 'dragon' | 'hogwarts' | 'space' | 'football' | 'unicorn';
+export type ThemeId = 'dragon' | 'hogwarts' | 'space' | 'football' | 'unicorn' | 'kungfupanda' | 'nezha';
 export type LangCode = 'zh' | 'de';
 export type TriLangCode = 'zh' | 'de' | 'en';
 

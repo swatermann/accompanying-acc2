@@ -484,6 +484,153 @@ registerTheme({
   ],
 });
 
+// ==================== 主题 6：功夫熊猫 · 神龙大侠 ====================
+function renderKungFuPandaSvg(stageNum: number, uid = "m"): string {
+  const p = `kfp_${stageNum}_${uid}`;
+  if (stageNum === 1) {
+    return `<svg viewBox="0 0 220 220" class="w-full h-full drop-shadow-xl">
+      <defs><linearGradient id="${p}_bowl" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#dc2626"/><stop offset="100%" stop-color="#7f1d1d"/></linearGradient></defs>
+      <g class="svg-bamboo-sway"><path d="M36 178 Q32 110 42 42" stroke="#16a34a" stroke-width="5" fill="none" stroke-linecap="round"/><ellipse cx="52" cy="70" rx="14" ry="5" transform="rotate(-24 52 70)" fill="#4ade80"/><ellipse cx="26" cy="96" rx="13" ry="4.5" transform="rotate(24 26 96)" fill="#22c55e"/></g>
+      <g class="svg-sparkle-1"><path d="M88 68 Q82 54 90 42" stroke="#fef3c7" stroke-width="3.5" fill="none" stroke-linecap="round" opacity="0.8"/><path d="M110 62 Q104 46 112 34" stroke="#fef3c7" stroke-width="3.5" fill="none" stroke-linecap="round" opacity="0.85"/><path d="M132 68 Q126 54 134 42" stroke="#fef3c7" stroke-width="3.5" fill="none" stroke-linecap="round" opacity="0.8"/></g>
+      <ellipse cx="110" cy="112" rx="64" ry="18" fill="#fef3c7" stroke="#f59e0b" stroke-width="3"/>
+      <circle cx="92" cy="104" r="16" fill="#ffffff" stroke="#e2e8f0" stroke-width="2"/>
+      <circle cx="126" cy="102" r="18" fill="#ffffff" stroke="#e2e8f0" stroke-width="2"/>
+      <line x1="128" y1="104" x2="184" y2="54" stroke="#d97706" stroke-width="4.5" stroke-linecap="round"/>
+      <line x1="136" y1="112" x2="190" y2="68" stroke="#b45309" stroke-width="4.5" stroke-linecap="round"/>
+      <path d="M46 112 C48 164, 76 182, 110 182 C144 182, 172 164, 174 112 Z" fill="url(#${p}_bowl)" stroke="#fbbf24" stroke-width="3"/>
+      <path d="M62 134 Q110 148 158 134" fill="none" stroke="#fde047" stroke-width="3" stroke-dasharray="7 5"/>
+      <rect x="86" y="178" width="48" height="10" rx="4" fill="#991b1b" stroke="#fbbf24" stroke-width="2"/>
+    </svg>`;
+  }
+  const beltColors: Record<number, string> = { 2: "#f8fafc", 3: "#22c55e", 4: "#f59e0b", 5: "#dc2626", 6: "#a855f7", 7: "#facc15", 8: "#38bdf8", 9: "#fde047" };
+  const belt = beltColors[stageNum] || "#f59e0b";
+  const hasHat = stageNum >= 5;
+  const hasScroll = stageNum === 4 || stageNum === 6;
+  const hasChiAura = stageNum >= 7;
+  const hasDragonHalo = stageNum >= 8;
+  const hasStaff = stageNum >= 8;
+  return `<svg viewBox="0 0 220 220" class="w-full h-full drop-shadow-xl">
+    <defs><radialGradient id="${p}_chi" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#fde047" stop-opacity="0.72"/><stop offset="65%" stop-color="#f59e0b" stop-opacity="0.22"/><stop offset="100%" stop-color="#f59e0b" stop-opacity="0"/></radialGradient><radialGradient id="${p}_fur" cx="40%" cy="30%" r="72%"><stop offset="0%" stop-color="#ffffff"/><stop offset="75%" stop-color="#f8fafc"/><stop offset="100%" stop-color="#e2e8f0"/></radialGradient></defs>
+    ${hasChiAura ? `<circle cx="110" cy="112" r="88" fill="url(#${p}_chi)"/>` : ""}
+    ${hasDragonHalo ? `<g class="svg-chi-spin"><circle cx="110" cy="112" r="82" fill="none" stroke="${stageNum === 9 ? "#fde047" : "#38bdf8"}" stroke-width="3" stroke-dasharray="12 6"/></g>` : ""}
+    <g class="svg-bamboo-sway"><path d="M30 190 Q24 120 34 46" stroke="#15803d" stroke-width="5" fill="none" stroke-linecap="round"/><ellipse cx="44" cy="72" rx="14" ry="4.5" transform="rotate(-24 44 72)" fill="#4ade80"/><ellipse cx="22" cy="108" rx="12" ry="4" transform="rotate(24 22 108)" fill="#22c55e"/></g>
+    <g class="svg-sparkle-1"><circle cx="178" cy="48" r="4" fill="#fde047"/><circle cx="48" cy="48" r="3.5" fill="#4ade80"/></g>
+    ${hasStaff ? `<line x1="172" y1="36" x2="154" y2="190" stroke="#d97706" stroke-width="6" stroke-linecap="round"/><circle cx="173" cy="34" r="10" fill="none" stroke="#fde047" stroke-width="3"/>` : ""}
+    <ellipse cx="110" cy="152" rx="44" ry="42" fill="url(#${p}_fur)" stroke="#cbd5e1" stroke-width="2"/>
+    <path d="M74 134 C50 132, 42 152, 58 164 C68 170, 78 158, 82 148 Z" fill="#1e293b"/>
+    <path d="M146 134 C170 124, 178 144, 162 158 C152 164, 142 154, 138 144 Z" fill="#1e293b"/>
+    <path d="M72 166 Q110 180 148 166 L144 182 Q110 194 76 182 Z" fill="${belt}" stroke="#92400e" stroke-width="2"/>
+    <rect x="103" y="169" width="14" height="14" rx="3" fill="#dc2626" stroke="#fde047" stroke-width="1.5"/>
+    ${hasScroll ? `<g transform="rotate(-18 56 144)"><rect x="34" y="136" width="46" height="15" rx="4" fill="#fef08a" stroke="#b45309" stroke-width="2"/><circle cx="34" cy="143.5" r="5" fill="#d97706"/><circle cx="80" cy="143.5" r="5" fill="#d97706"/></g>` : ""}
+    <circle cx="76" cy="60" r="15" fill="#1e293b"/><circle cx="144" cy="60" r="15" fill="#1e293b"/>
+    <circle cx="110" cy="88" r="38" fill="url(#${p}_fur)" stroke="#cbd5e1" stroke-width="2"/>
+    <ellipse cx="94" cy="88" rx="12" ry="14" transform="rotate(-16 94 88)" fill="#1e293b"/><ellipse cx="126" cy="88" rx="12" ry="14" transform="rotate(16 126 88)" fill="#1e293b"/>
+    <circle cx="95" cy="86" r="5" fill="#ffffff"/><circle cx="125" cy="86" r="5" fill="#ffffff"/>
+    <circle cx="96" cy="86" r="2.6" fill="#065f46"/><circle cx="124" cy="86" r="2.6" fill="#065f46"/>
+    <ellipse cx="110" cy="99" rx="6.5" ry="4.5" fill="#1e293b"/>
+    <path d="M102 108 Q110 116 118 108" stroke="#1e293b" stroke-width="2.8" fill="none" stroke-linecap="round"/>
+    ${hasHat ? `<path d="M52 60 L110 22 L168 60 Q110 48 52 60 Z" fill="#f59e0b" stroke="#92400e" stroke-width="2.5" stroke-linejoin="round"/><path d="M74 53 Q110 43 146 53" stroke="#dc2626" stroke-width="3.5" fill="none"/>` : ""}
+    ${stageNum === 9 ? `<g class="svg-sparkle-2"><path d="M110 10 L114 20 L124 23 L114 26 L110 36 L106 26 L96 23 L106 20 Z" fill="#fde047"/></g>` : ""}
+  </svg>`;
+}
+
+registerTheme({
+  id: "kungfupanda",
+  bodyClass: "theme-kungfupanda",
+  emblem: "🐼",
+  appTitle: { zh: "功夫熊猫 · 神龙大侠", de: "Kung Fu Panda · Drachenkrieger" },
+  greeting: { zh: "翡翠宫晨练开始，收集秘制包子练就神功！", de: "Training im Jadepalast! Sammle Baozi!" },
+  currencyIcon: "🥟",
+  currencyUnit: { zh: "包子", de: "Baozi" },
+  currencyBalanceLabel: { zh: "秘制包子铺", de: "Baozi-Korb" },
+  tapEmojis: ["🐼", "🥟", "🎋", "👊"],
+  renderStageSvg: renderKungFuPandaSvg,
+  stages: [
+    { stage: 1, zh: "面馆小学徒", de: "Nudelhaus-Lehrling", descZh: "端着热气腾腾的拉面碗，心中燃起功夫梦", descDe: "Mit dampfender Nudelschale beginnt der Kung-Fu-Traum!", mult: 1.0, chest: 15 },
+    { stage: 2, zh: "翠竹园练功熊猫", de: "Bambusgarten-Schüler", descZh: "在青翠竹林里扎稳马步，挥出第一记直拳", descDe: "Erster sicherer Stand im grünen Bambuswald!", mult: 1.0, chest: 25 },
+    { stage: 3, zh: "盖世五侠好伙伴", de: "Gefährte der Furiosen Fünf", descZh: "苦练基本功突破瓶颈 · 开启 1.1x 包子光环", descDe: "Trainiert mit den Meistern · 1,1x Baozi-Aura!", mult: 1.1, chest: 35 },
+    { stage: 4, zh: "神龙卷轴继承者", de: "Hüter der Drachenrolle", descZh: "展开闪耀金光的空白卷轴，领悟无字真经", descDe: "Entdeckt das Geheimnis der goldenen Drachenrolle!", mult: 1.1, chest: 45 },
+    { stage: 5, zh: "翡翠宫功夫大师", de: "Meister des Jadepalasts", descZh: "身手矫健以柔克刚 · 开启 1.2x 包子光环", descDe: "Flink und weise im Jadepalast · 1,2x Baozi!", mult: 1.2, chest: 60 },
+    { stage: 6, zh: "无极拈花指宗师", de: "Meister des Wuxi-Fingergriffs", descZh: "轻轻一指惊天动地，一招制敌尽显从容", descDe: "Skadoosh! Beherrscht den legendären Fingergriff!", mult: 1.2, chest: 75 },
+    { stage: 7, zh: "金龙气功觉醒者", de: "Erwachter des Goldenen Chi", descZh: "掌控天地浩然真气 · 开启 1.35x 包子光环", descDe: "Meistert das Goldene Chi · 1,35x Baozi-Aura!", mult: 1.35, chest: 90 },
+    { stage: 8, zh: "灵界守护大宗师", de: "Wächter der Geisterwelt", descZh: "游走阴阳灵界之间，距离巅峰仅一步之遥", descDe: "Beschützer zwischen den Welten!", mult: 1.35, chest: 110 },
+    { stage: 9, zh: "盖世无双神龙大侠", de: "Legendärer Drachenkrieger", descZh: "翡翠宫最高荣耀化身 · 1.5x 满级光环！", descDe: "Höchste Kung-Fu-Vollendung · 1,5x Baozi-Aura!", mult: 1.5, chest: 150 },
+  ],
+});
+
+// ==================== 主题 7：哪吒闹海 · 莲花英雄 ====================
+function renderNezhaSvg(stageNum: number, uid = "m"): string {
+  const p = `nezha_${stageNum}_${uid}`;
+  if (stageNum === 1) {
+    return `<svg viewBox="0 0 220 220" class="w-full h-full drop-shadow-xl">
+      <defs><radialGradient id="${p}_orb" cx="36%" cy="30%" r="72%"><stop offset="0%" stop-color="#fef08a"/><stop offset="45%" stop-color="#fb7185"/><stop offset="100%" stop-color="#9f1239"/></radialGradient></defs>
+      <g class="svg-flame-flicker"><path d="M110 20 C84 54, 72 78, 86 106 C100 84, 120 84, 134 106 C148 78, 136 54, 110 20 Z" fill="#f97316" opacity="0.8"/></g>
+      <g class="svg-sparkle-1"><circle cx="46" cy="60" r="4" fill="#fde047"/><circle cx="174" cy="56" r="4" fill="#fb923c"/></g>
+      <path d="M46 162 Q78 134 110 164 Q142 134 174 162 Q144 190 110 186 Q76 190 46 162 Z" fill="#f43f5e" stroke="#fda4af" stroke-width="2"/>
+      <path d="M68 170 Q110 140 152 170 Q110 196 68 170 Z" fill="#fb7185" stroke="#fecdd3" stroke-width="2"/>
+      <circle cx="110" cy="118" r="46" fill="url(#${p}_orb)" stroke="#fde047" stroke-width="3"/>
+      <path d="M78 106 Q110 88 142 106" fill="none" stroke="#fef08a" stroke-width="3" opacity="0.75"/>
+      <path d="M76 130 Q110 148 144 130" fill="none" stroke="#fef08a" stroke-width="3" opacity="0.75"/>
+      <ellipse cx="94" cy="96" rx="8" ry="15" transform="rotate(-24 94 96)" fill="#ffffff" opacity="0.55"/>
+    </svg>`;
+  }
+  const hasRing = stageNum >= 3;
+  const hasRibbon = stageNum >= 4;
+  const hasSpear = stageNum >= 5;
+  const hasWheels = stageNum >= 6;
+  const hasLotus = stageNum >= 7;
+  const hasSixArms = stageNum >= 8;
+  const hasDivineHalo = stageNum >= 9;
+  return `<svg viewBox="0 0 220 220" class="w-full h-full drop-shadow-xl">
+    <defs><radialGradient id="${p}_aura" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#fde047" stop-opacity="0.7"/><stop offset="60%" stop-color="#ef4444" stop-opacity="0.28"/><stop offset="100%" stop-color="#ef4444" stop-opacity="0"/></radialGradient><linearGradient id="${p}_robe" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ef4444"/><stop offset="100%" stop-color="#991b1b"/></linearGradient></defs>
+    ${hasLotus ? `<circle cx="110" cy="112" r="88" fill="url(#${p}_aura)"/>` : ""}
+    ${hasDivineHalo ? `<g class="svg-chi-spin"><circle cx="110" cy="104" r="82" fill="none" stroke="#fde047" stroke-width="3" stroke-dasharray="10 5"/></g>` : ""}
+    ${hasRibbon ? `<g class="svg-ribbon-wave"><path d="M26 116 C38 66, 86 58, 110 92 C134 58, 182 66, 194 116 C182 146, 162 142, 152 128" fill="none" stroke="#f43f5e" stroke-width="8" stroke-linecap="round"/><path d="M28 116 C40 70, 86 64, 110 94 C134 64, 180 70, 192 116" fill="none" stroke="#fde047" stroke-width="2" stroke-linecap="round" opacity="0.8"/></g>` : ""}
+    ${hasSpear ? `<g transform="rotate(14 166 108)"><line x1="166" y1="28" x2="166" y2="182" stroke="#f59e0b" stroke-width="5" stroke-linecap="round"/><polygon points="166,14 176,42 166,36 156,42" fill="#f8fafc" stroke="#ef4444" stroke-width="2"/><path d="M158 44 Q166 56 174 44" stroke="#ef4444" stroke-width="4" fill="none"/></g>` : ""}
+    ${hasSixArms ? `<path d="M74 124 L44 102 M74 136 L40 136 M146 124 L176 102 M146 136 L180 136" stroke="#fde68a" stroke-width="6" stroke-linecap="round"/>` : ""}
+    ${hasLotus ? `<path d="M52 178 Q82 156 110 178 Q138 156 168 178 Q138 198 110 194 Q82 198 52 178 Z" fill="#f43f5e" stroke="#fda4af" stroke-width="2"/>` : ""}
+    ${hasWheels ? `<g class="svg-wheel-spin"><circle cx="76" cy="182" r="16" fill="none" stroke="#f97316" stroke-width="4.5"/><circle cx="76" cy="182" r="6" fill="#fde047"/><path d="M76 166 L76 198 M60 182 L92 182" stroke="#fde047" stroke-width="2"/></g><g class="svg-wheel-spin"><circle cx="144" cy="182" r="16" fill="none" stroke="#f97316" stroke-width="4.5"/><circle cx="144" cy="182" r="6" fill="#fde047"/><path d="M144 166 L144 198 M128 182 L160 182" stroke="#fde047" stroke-width="2"/></g>` : ""}
+    <path d="M78 124 L142 124 L150 174 L70 174 Z" fill="url(#${p}_robe)" stroke="#fde047" stroke-width="2.5" stroke-linejoin="round"/>
+    <path d="M88 124 L110 144 L132 124" fill="none" stroke="#fde047" stroke-width="3"/>
+    <circle cx="110" cy="154" r="9" fill="#facc15" stroke="#b45309" stroke-width="1.5"/>
+    ${hasRing ? `<circle cx="54" cy="140" r="18" fill="none" stroke="#fde047" stroke-width="5"/><circle cx="54" cy="140" r="18" fill="none" stroke="#f97316" stroke-width="1.5" stroke-dasharray="5 4"/>` : ""}
+    <circle cx="80" cy="52" r="15" fill="#1e1b4b" stroke="#ef4444" stroke-width="2.5"/><circle cx="140" cy="52" r="15" fill="#1e1b4b" stroke="#ef4444" stroke-width="2.5"/>
+    <path d="M70 50 Q80 42 90 50 M130 50 Q140 42 150 50" stroke="#f43f5e" stroke-width="3.5" fill="none"/>
+    <circle cx="110" cy="88" r="34" fill="#ffedd5" stroke="#fdba74" stroke-width="2"/>
+    <path d="M78 82 C82 56, 138 56, 142 82 C130 68, 90 68, 78 82 Z" fill="#1e1b4b"/>
+    <g class="svg-flame-flicker"><path d="M110 62 C106 68, 106 72, 110 75 C114 72, 114 68, 110 62 Z" fill="#ef4444"/></g>
+    <circle cx="96" cy="88" r="6.5" fill="#1e1b4b"/><circle cx="124" cy="88" r="6.5" fill="#1e1b4b"/>
+    <circle cx="94" cy="86" r="2.2" fill="#ffffff"/><circle cx="122" cy="86" r="2.2" fill="#ffffff"/>
+    <path d="M88 79 L102 82 M132 79 L118 82" stroke="#1e1b4b" stroke-width="2.6" stroke-linecap="round"/>
+    <path d="M101 103 Q110 111 119 103" stroke="#991b1b" stroke-width="2.8" fill="none" stroke-linecap="round"/>
+    <g class="svg-sparkle-1"><circle cx="44" cy="54" r="4" fill="#fde047"/><circle cx="178" cy="54" r="4" fill="#fb923c"/></g>
+  </svg>`;
+}
+
+registerTheme({
+  id: "nezha",
+  bodyClass: "theme-nezha",
+  emblem: "🔥",
+  appTitle: { zh: "哪吒闹海 · 莲花英雄", de: "Nezha · Lotus-Held" },
+  greeting: { zh: "我命由我不由天，收集莲花灵珠突破自我！", de: "Mein Schicksal bestimme ich! Sammle Lotusperlen!" },
+  currencyIcon: "🪷",
+  currencyUnit: { zh: "莲珠", de: "Lotusperlen" },
+  currencyBalanceLabel: { zh: "灵珠莲花台", de: "Lotusperlen" },
+  tapEmojis: ["🔥", "🪷", "⚡", "✨"],
+  renderStageSvg: renderNezhaSvg,
+  stages: [
+    { stage: 1, zh: "灵珠降世红莲球", de: "Geheimnisvolle Lotus-Kugel", descZh: "烈焰莲光流转不息，少年英雄即将降临", descDe: "Flammendes Lotuslicht kündigt den kleinen Helden an!", mult: 1.0, chest: 15 },
+    { stage: 2, zh: "陈塘关小哪吒", de: "Kleiner Held von Chentang", descZh: "扎起冲天双髻，鬼马机灵活力满满", descDe: "Frech, mutig und voller Tatendrang in Chentang!", mult: 1.0, chest: 25 },
+    { stage: 3, zh: "乾坤圈少年侠", de: "Träger des Qiankun-Rings", descZh: "挥舞纯金乾坤圈 · 开启 1.1x 莲珠光环", descDe: "Schwingt den goldenen Ring · 1,1x Lotusperlen!", mult: 1.1, chest: 35 },
+    { stage: 4, zh: "混天绫舞火行者", de: "Tänzer des Huntian-Bandes", descZh: "七尺绯红混天绫翻江倒海，势不可挡", descDe: "Das rote Zauberband entfacht feurige Wellen!", mult: 1.1, chest: 45 },
+    { stage: 5, zh: "火尖枪烈焰先锋", de: "Feuerspeer-Krieger", descZh: "手执赤焰火尖枪冲锋 · 开启 1.2x 莲珠光环", descDe: "Stürmt mit dem Feuerspeer voran · 1,2x Bonus!", mult: 1.2, chest: 60 },
+    { stage: 6, zh: "风火轮御风战将", de: "Wind-und-Feuer-Reiter", descZh: "脚踏双轮疾驰九霄，电光火石瞬息千里", descDe: "Fliegt blitzschnell auf Wind-und-Feuer-Rädern!", mult: 1.2, chest: 75 },
+    { stage: 7, zh: "莲花化身觉醒者", de: "Erwachter Lotus-Körper", descZh: "七色宝莲重塑金身 · 开启 1.35x 莲珠光环", descDe: "Neugeboren aus der heiligen Lotusblüte · 1,35x!", mult: 1.35, chest: 90 },
+    { stage: 8, zh: "三头六臂降魔神", de: "Sechsarmiger Donner-Held", descZh: "法天象地威震四海，距离封神仅一步之遥", descDe: "Unaufhaltsame Heldenkraft über allen Meeren!", mult: 1.35, chest: 110 },
+    { stage: 9, zh: "三坛海会莲花战神", de: "Legendärer Lotus-Kriegsgott", descZh: "逆天改命至高传奇 · 1.5x 满级光环！", descDe: "Legendäre Vollendung · 1,5x Lotusperlen-Aura!", mult: 1.5, chest: 150 },
+  ],
+});
+
 export const GrowthThemes = {
   register: registerTheme,
   get: getTheme,
