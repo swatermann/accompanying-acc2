@@ -45,22 +45,25 @@
       </button>
     </section>
 
-    <main class="glass-card rounded-3xl p-6 flex flex-col items-center gap-5">
-      <div class="w-full">
-        <input id="inp-task-label" type="text" maxlength="40" placeholder="正在专注什么？（如：数学作业 / 德语阅读）" class="w-full text-center px-3.5 py-2 rounded-xl bg-slate-950/70 border border-white/10 text-xs sm:text-sm font-bold text-white placeholder:text-slate-400 focus:outline-none focus:border-amber-400" />
-      </div>
-
-      <div class="relative w-64 h-64 sm:w-72 sm:h-72 flex items-center justify-center">
-        <svg class="w-full h-full -rotate-90" viewBox="0 0 220 220" aria-hidden="true">
-          <circle cx="110" cy="110" r="96" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="12" />
-          <circle id="pomo-ring" cx="110" cy="110" r="96" fill="none" stroke="#fb7185" stroke-width="12" stroke-linecap="round" stroke-dasharray="603.19" stroke-dashoffset="0" class="transition-all duration-300" />
+    <main class="glass-card rounded-3xl p-5 sm:p-6 flex flex-col items-center gap-4">
+      <div class="relative w-72 h-72 sm:w-80 sm:h-80 flex items-center justify-center select-none">
+        <svg id="pomo-dial-svg" class="w-full h-full touch-none cursor-pointer" viewBox="0 0 240 240">
+          <g transform="rotate(-90 120 120)">
+            <circle cx="120" cy="120" r="96" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="12" />
+            <circle id="pomo-ring" cx="120" cy="120" r="96" fill="none" stroke="#fb7185" stroke-width="12" stroke-linecap="round" stroke-dasharray="603.19" stroke-dashoffset="0" />
+          </g>
+          <g id="pomo-dial-ticks"></g>
+          <g id="pomo-dial-knob" class="cursor-grab active:cursor-grabbing">
+            <circle cx="120" cy="24" r="13" fill="#fb923c" stroke="#fff" stroke-width="3" />
+            <circle cx="120" cy="24" r="4" fill="#1e1b4b" />
+          </g>
         </svg>
-        <div class="absolute inset-0 flex flex-col items-center justify-center text-center px-6">
-          <div id="pomo-phase-badge" class="text-[11px] font-extrabold uppercase tracking-wider text-rose-300 mb-0.5">FOCUS</div>
+        <div class="absolute inset-0 pointer-events-none flex flex-col items-center justify-center text-center px-10">
+          <div id="pomo-phase-badge" class="text-[11px] font-extrabold uppercase tracking-wider text-rose-300 mb-0.5">专注中</div>
           <div id="pomo-time-display" class="text-4xl sm:text-5xl font-black font-mono text-white tracking-tight">25:00</div>
-          <div id="pomo-status-text" class="text-[11px] text-slate-300 mt-1">准备开始</div>
-          <div class="flex items-center justify-center gap-1.5 mt-3">
-            <button type="button" id="btn-pomo-start" class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 font-black text-xs shadow active:scale-95 transition">
+          <div id="pomo-status-text" class="text-[11px] text-slate-300 mt-1">拖动圆环拨盘调时长</div>
+          <div class="pointer-events-auto flex items-center justify-center gap-1.5 mt-3">
+            <button type="button" id="btn-pomo-start" class="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 font-black text-xs shadow active:scale-95 transition">
               ▶ <span id="ui-btn-start">开始</span>
             </button>
             <button type="button" id="btn-pomo-reset" class="px-2.5 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-slate-100 font-bold text-xs active:scale-95 transition">
@@ -70,16 +73,18 @@
         </div>
       </div>
 
-      <div id="preset-minutes" class="flex flex-wrap justify-center gap-2"></div>
-
-      <div class="w-full space-y-1.5">
+      <div class="w-full space-y-2">
         <div id="ui-tags-label" class="text-[11px] font-bold text-slate-300 text-center">快捷标签（中德双语）</div>
         <div id="pomo-quick-tags" class="flex flex-wrap justify-center gap-1.5"></div>
+        <input id="inp-task-label" type="text" maxlength="40" placeholder="正在专注什么？（如：数学作业 / 德语阅读）" class="w-full text-center px-3.5 py-2 rounded-xl bg-slate-950/70 border border-white/10 text-xs sm:text-sm font-bold text-white placeholder:text-slate-400 focus:outline-none focus:border-amber-400" />
       </div>
 
       <div id="pomo-reward-banner" class="w-full rounded-2xl bg-amber-500/10 border border-amber-400/25 px-3.5 py-2.5 text-xs text-amber-200 flex items-center justify-between gap-2">
         <span id="ui-reward-plan-text">🎁 奖励计划：完成 +10 金币 / +15 XP · 切出扣 10 金币</span>
         <span id="pomo-balance-pill" class="font-mono font-black text-amber-300 shrink-0">0 💰</span>
+      </div>
+      <div id="ui-anti-exit-tip" class="text-[11px] text-amber-300/90 text-center font-bold">
+        ⚠️ 专注期间请勿退出或切后台，否则本轮判定失败并扣金币！
       </div>
     </main>
 
@@ -100,8 +105,15 @@
         </div>
       </div>
     </section>
-  </div>
 
+    <section class="glass-card rounded-2xl p-4 space-y-2.5">
+      <div class="flex items-center justify-between">
+        <div id="ui-recent-title" class="text-xs font-bold text-amber-300">📋 最近专注记录</div>
+        <a href="/checkin.html" id="ui-goto-checkin" class="text-[11px] font-bold text-sky-300 hover:underline">去每日任务打卡 →</a>
+      </div>
+      <div id="pomo-recent-logs" class="space-y-1.5 text-xs"></div>
+    </section>
+  </div>
 
   <div id="pomo-fail-modal" class="hidden fixed inset-0 z-[130] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="glass-card rounded-3xl max-w-sm w-full p-5 border border-rose-400/40 space-y-4 text-center">

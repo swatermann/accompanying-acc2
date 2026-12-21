@@ -22,9 +22,19 @@ interface PomodoroRecord {
   totalMinutes: number;
 }
 
+interface PomodoroRecentEntry {
+  id: string;
+  ts: number;
+  taskLabel: string;
+  minutes: number;
+  status: 'done' | 'fail';
+  coinsDelta: number;
+}
+
 interface PomodoroModuleState {
   today?: PomodoroRecord;
   failedLogs?: PomodoroFailLog[];
+  recentLogs?: PomodoroRecentEntry[];
   pendingFailModal?: boolean;
   rewardPlan?: PomodoroRewardPlan;
   updatedAt?: number;
@@ -37,16 +47,20 @@ interface BilingualTag {
   icon: string;
 }
 
-const RING_CIRCUMFERENCE = 2 * Math.PI * 96;
-const FOCUS_PRESETS = [15, 20, 25, 30, 45];
-const BREAK_PRESETS = [5, 10, 15];
+const RING_RADIUS = 96;
+const RING_CENTER = 120;
+const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
+const FOCUS_STEPS = [5, 10, 15, 20, 25, 30];
+const BREAK_STEPS = [1, 5, 10];
+const PENDING_FAIL_STORAGE_KEY = 'accompanying_pomo_pending_fail_v1';
 
 const QUICK_TAGS: BilingualTag[] = [
-  { id: 'math', zh: '数学作业', de: 'Mathe', icon: '🧮' },
-  { id: 'german', zh: '德语阅读', de: 'Deutsch Lesen', icon: '🇩🇪' },
-  { id: 'hanzi', zh: '汉字练字', de: 'Hanzi', icon: '🀄' },
-  { id: 'piano', zh: '钢琴练习', de: 'Klavier', icon: '🎹' },
-  { id: 'pack', zh: '整理书包', de: 'Ranzen packen', icon: '🎒' },
+  { id: 'math', zh: '数学', de: 'Mathe', icon: '🧮' },
+  { id: 'hanzi', zh: '中文', de: 'Chinesisch', icon: '🀄' },
+  { id: 'german', zh: '德语', de: 'Deutsch', icon: '🇩🇪' },
+  { id: 'reading', zh: '阅读', de: 'Lesen', icon: '📚' },
+  { id: 'piano', zh: '练琴', de: 'Klavier', icon: '🎹' },
+  { id: 'pack', zh: '整理', de: 'Aufräumen', icon: '🎒' },
 ];
 
 const DEFAULT_REWARD_PLAN: PomodoroRewardPlan = {
@@ -61,9 +75,9 @@ const DEFAULT_REWARD_PLAN: PomodoroRewardPlan = {
 let lang: LangCode = 'zh';
 let themeId = 'dragon';
 let mode: PomoMode = 'focus';
-let selectedMinutes = 25;
-let totalSeconds = 25 * 60;
-let remainingSeconds = 25 * 60;
+let selectedMinutes = 15;
+let totalSeconds = 15 * 60;
+let remainingSeconds = 15 * 60;
 let running = false;
 let endTimestamp = 0;
 let tickTimer: ReturnType<typeof setInterval> | null = null;
@@ -72,8 +86,10 @@ let activeTagId = 'math';
 let failPenaltyTriggered = false;
 let rewardPlan: PomodoroRewardPlan = { ...DEFAULT_REWARD_PLAN };
 let failedLogs: PomodoroFailLog[] = [];
+let recentLogs: PomodoroRecentEntry[] = [];
 let pendingFailModal = false;
 let currentBalance = 0;
+let draggingDial = false;
 
 function todayKey(): string {
   const d = new Date();
@@ -96,6 +112,23 @@ function byId<T extends Element = HTMLElement>(id: string): T | null {
 function setText(id: string, text: string): void {
   const el = byId(id);
   if (el) el.textContent = text;
+}
+
+function currentSteps(): number[] {
+  return mode === 'focus' ? FOCUS_STEPS : BREAK_STEPS;
+}
+
+function stepAngleDeg(index: number, count: number): number {
+  if (count <= 1) return 360;
+  return ((index + 1) / count) * 360;
+}
+
+function polarToCartesian(degFromTop: number, radius = RING_RADIUS): { x: number; y: number } {
+  const rad = ((degFromTop - 90) * Math.PI) / 180;
+  return {
+    x: RING_CENTER + radius * Math.cos(rad),
+    y: RING_CENTER + radius * Math.sin(rad),
+  };
 }
 
 function playChime(): void {
@@ -146,10 +179,49 @@ function renderStats(): void {
   setText('pomo-balance-pill', `${Math.max(0, Math.round(currentBalance))} 💰`);
 }
 
+function renderRecentLogs(): void {
+  const box = byId('pomo-recent-logs');
+  if (!box) return;
+  const de = lang === 'de';
+  if (recentLogs.length === 0) {
+    box.innerHTML = `<div class="text-slate-400 text-[11px]">${de ? 'Noch keine Einträge' : '暂无最近专注记录'}</div>`;
+    return;
+  }
+  box.innerHTML = recentLogs
+    .slice(0, 8)
+    .map((item) => {
+      const dt = new Date(item.ts || Date.now()).toLocaleTimeString(de ? 'de-DE' : 'zh-CN', {
+        hour: '2-digit',
+        minute: '2-digit',
+      });
+      const badge = item.status === 'done'
+        ? `<span class="px-2 py-0.5 rounded-lg bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 font-bold">✓ ${de ? 'Geschafft' : '完成'}</span>`
+        : `<span class="px-2 py-0.5 rounded-lg bg-rose-500/20 border border-rose-400/30 text-rose-300 font-bold">✕ ${de ? 'Fehlgeschlagen' : '失败'}</span>`;
+      return `<div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-950/60 border border-white/10">
+        <div class="min-w-0 flex items-center gap-2">
+          <span class="font-bold text-slate-100 truncate">${item.taskLabel || (de ? 'Fokus' : '专注')}</span>
+          <span class="text-[11px] text-slate-400 font-mono shrink-0">${dt} · ${item.minutes}m</span>
+        </div>
+        ${badge}
+      </div>`;
+    })
+    .join('');
+}
+
 async function persistStats(): Promise<void> {
+  try {
+    if (pendingFailModal) {
+      localStorage.setItem(PENDING_FAIL_STORAGE_KEY, '1');
+    } else {
+      localStorage.removeItem(PENDING_FAIL_STORAGE_KEY);
+    }
+  } catch {
+    // ignore storage errors
+  }
   const payload: PomodoroModuleState & Record<string, unknown> = {
     today: todayStats,
     failedLogs: failedLogs.slice(0, 50),
+    recentLogs: recentLogs.slice(0, 30),
     pendingFailModal,
     rewardPlan,
     updatedAt: Date.now(),
@@ -224,15 +296,54 @@ function renderFailLogsModal(): void {
   modal.classList.toggle('hidden', !pendingFailModal);
 }
 
+function renderDialTicks(): void {
+  const ticksEl = byId('pomo-dial-ticks');
+  if (!ticksEl) return;
+  const steps = currentSteps();
+  ticksEl.innerHTML = steps
+    .map((m, idx) => {
+      const deg = stepAngleDeg(idx, steps.length);
+      const dot = polarToCartesian(deg, RING_RADIUS);
+      const lbl = polarToCartesian(deg, RING_RADIUS + 18);
+      const active = m === selectedMinutes;
+      return `<g data-step-mins="${m}" class="cursor-pointer">
+        <circle cx="${dot.x.toFixed(1)}" cy="${dot.y.toFixed(1)}" r="${active ? 4.5 : 3}" fill="${active ? '#fde047' : 'rgba(255,255,255,0.45)'}" />
+        <text x="${lbl.x.toFixed(1)}" y="${lbl.y.toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-size="10" font-weight="${active ? '900' : '700'}" fill="${active ? '#fde047' : 'rgba(226,232,240,0.75)'}">${m}</text>
+      </g>`;
+    })
+    .join('');
+}
+
 function renderTimerVisual(): void {
   const de = lang === 'de';
   setText('pomo-time-display', formatMMSS(remainingSeconds));
   const ring = byId<SVGCircleElement>('pomo-ring');
+  const knob = byId<SVGGElement>('pomo-dial-knob');
+  const steps = currentSteps();
+  const stepIdx = Math.max(0, steps.indexOf(selectedMinutes));
+
+  let ratio = 1;
+  if (running || remainingSeconds < totalSeconds) {
+    ratio = totalSeconds > 0 ? Math.max(0, Math.min(1, remainingSeconds / totalSeconds)) : 0;
+  } else {
+    ratio = (stepIdx + 1) / steps.length;
+  }
+
   if (ring) {
-    const ratio = totalSeconds > 0 ? Math.max(0, Math.min(1, remainingSeconds / totalSeconds)) : 0;
     ring.style.strokeDasharray = String(RING_CIRCUMFERENCE);
     ring.style.strokeDashoffset = String(RING_CIRCUMFERENCE * (1 - ratio));
     ring.style.stroke = mode === 'focus' ? '#fb7185' : '#34d399';
+  }
+
+  if (knob) {
+    const pos = polarToCartesian(ratio * 360, RING_RADIUS);
+    const circles = knob.querySelectorAll('circle');
+    circles.forEach((c) => {
+      c.setAttribute('cx', pos.x.toFixed(1));
+      c.setAttribute('cy', pos.y.toFixed(1));
+    });
+    knob.style.opacity = running ? '0.35' : '1';
+    knob.style.pointerEvents = running ? 'none' : 'auto';
   }
 
   const badge = byId('pomo-phase-badge');
@@ -252,27 +363,12 @@ function renderTimerVisual(): void {
     setText('pomo-status-text', de ? 'Pausiert' : '已暂停');
     if (startBtn) startBtn.innerHTML = `▶ <span id="ui-btn-start">${de ? 'Weiter' : '继续'}</span>`;
   } else {
-    setText('pomo-status-text', de ? 'Bereit zum Start' : '准备开始');
+    setText('pomo-status-text', de ? 'Ring drehen für Zeit' : '拖动圆环拨盘调时长');
     if (startBtn) {
       startBtn.innerHTML = `▶ <span id="ui-btn-start">${de ? 'Start' : '开始'}</span>`;
     }
   }
-}
-
-function renderPresets(): void {
-  const box = byId('preset-minutes');
-  if (!box) return;
-  const presets = mode === 'focus' ? FOCUS_PRESETS : BREAK_PRESETS;
-  const de = lang === 'de';
-  box.innerHTML = presets
-    .map((m) => {
-      const active = m === selectedMinutes;
-      const cls = active
-        ? 'px-3.5 py-1.5 rounded-xl text-xs font-black bg-amber-400 text-slate-950 shadow transition'
-        : 'pill-surface px-3.5 py-1.5 rounded-xl text-xs font-bold text-slate-200 hover:border-amber-400/60 transition';
-      return `<button type="button" data-mins="${m}" class="${cls}">${m} ${de ? 'Min' : '分钟'}</button>`;
-    })
-    .join('');
+  renderDialTicks();
 }
 
 function applyThemeAndI18n(): void {
@@ -289,10 +385,13 @@ function applyThemeAndI18n(): void {
   setText('ui-mode-break', de ? 'Pause' : '休息一下');
   setText('ui-btn-reset', de ? 'Reset' : '重置');
   setText('ui-tags-label', de ? 'Schnell-Tags (ZH / DE)' : '快捷标签（中德双语）');
+  setText('ui-anti-exit-tip', de ? '⚠️ Seite während des Fokus nicht verlassen, sonst gilt die Runde als fehlgeschlagen!' : '⚠️ 专注期间请勿退出或切后台，否则本轮判定失败并扣金币！');
   setText('ui-today-title', de ? '🍅 Heutige Fokus-Bilanz' : '🍅 今日番茄收获');
   setText('ui-today-sub', de ? 'Jede abgeschlossene Fokus-Einheit zählt' : '每完成一个专注周期自动累计');
   setText('ui-stat-count-lbl', de ? 'Pomodoros' : '个番茄');
   setText('ui-stat-mins-lbl', de ? 'Minuten' : '分钟');
+  setText('ui-recent-title', de ? '📋 Letzte Fokus-Einträge' : '📋 最近专注记录');
+  setText('ui-goto-checkin', de ? 'Zu den Aufgaben →' : '去每日任务打卡 →');
 
   const taskInput = byId<HTMLInputElement>('inp-task-label');
   if (taskInput) {
@@ -315,9 +414,9 @@ function applyThemeAndI18n(): void {
 
   renderQuickTags();
   renderRewardPlanBanner();
-  renderPresets();
   renderTimerVisual();
   renderStats();
+  renderRecentLogs();
   renderFailLogsModal();
 }
 
@@ -366,11 +465,27 @@ function triggerFocusFailure(reason: string): void {
 
   failedLogs.unshift(entry);
   failedLogs = failedLogs.slice(0, 50);
+  recentLogs.unshift({
+    id: entry.id,
+    ts: entry.ts,
+    taskLabel: taskLabel || (lang === 'de' ? 'Fokus' : '专注'),
+    minutes: selectedMinutes,
+    status: 'fail',
+    coinsDelta: -penalty,
+  });
+  recentLogs = recentLogs.slice(0, 30);
   pendingFailModal = true;
   currentBalance = Math.max(0, currentBalance - penalty);
 
+  try {
+    localStorage.setItem(PENDING_FAIL_STORAGE_KEY, '1');
+  } catch {
+    // ignore
+  }
+
   renderTimerVisual();
   renderStats();
+  renderRecentLogs();
   renderFailLogsModal();
   void persistStats();
   void syncFailureToMainState(entry);
@@ -382,7 +497,7 @@ function setMode(nextMode: PomoMode): void {
   }
   stopTick();
   mode = nextMode;
-  selectedMinutes = mode === 'focus' ? 25 : 5;
+  selectedMinutes = mode === 'focus' ? 15 : 5;
   totalSeconds = selectedMinutes * 60;
   remainingSeconds = totalSeconds;
   failPenaltyTriggered = false;
@@ -390,13 +505,43 @@ function setMode(nextMode: PomoMode): void {
 }
 
 function setMinutes(mins: number): void {
-  stopTick();
+  if (running) return;
   selectedMinutes = mins;
   totalSeconds = mins * 60;
   remainingSeconds = totalSeconds;
   failPenaltyTriggered = false;
-  renderPresets();
   renderTimerVisual();
+}
+
+function pickStepFromPointer(clientX: number, clientY: number): void {
+  if (running) return;
+  const svg = byId<SVGSVGElement>('pomo-dial-svg');
+  if (!svg) return;
+  const rect = svg.getBoundingClientRect();
+  const cx = rect.left + rect.width / 2;
+  const cy = rect.top + rect.height / 2;
+  const dx = clientX - cx;
+  const dy = clientY - cy;
+  const dist = Math.hypot(dx, dy);
+  // Ignore clicks right in the center buttons area
+  if (dist < rect.width * 0.26) return;
+  let deg = (Math.atan2(dy, dx) * 180) / Math.PI + 90;
+  if (deg <= 0) deg += 360;
+  const steps = currentSteps();
+  let bestMins = steps[0];
+  let bestDiff = Infinity;
+  steps.forEach((m, idx) => {
+    const target = stepAngleDeg(idx, steps.length);
+    let diff = Math.abs(deg - target);
+    if (diff > 180) diff = 360 - diff;
+    if (diff < bestDiff) {
+      bestDiff = diff;
+      bestMins = m;
+    }
+  });
+  if (bestMins !== selectedMinutes) {
+    setMinutes(bestMins);
+  }
 }
 
 function finishCycle(): void {
@@ -412,8 +557,17 @@ function finishCycle(): void {
     }
     todayStats.completedCount += 1;
     todayStats.totalMinutes += selectedMinutes;
+    const taskLabel = (byId<HTMLInputElement>('inp-task-label')?.value || '').trim();
+    recentLogs.unshift({
+      id: `pomo_done_${Date.now()}`,
+      ts: Date.now(),
+      taskLabel: taskLabel || (de ? 'Fokus' : '专注'),
+      minutes: selectedMinutes,
+      status: 'done',
+      coinsDelta: rewardPlan.enabled ? Number(rewardPlan.rewardCoins) || 0 : 0,
+    });
+    recentLogs = recentLogs.slice(0, 30);
     if (rewardPlan.enabled && (rewardPlan.rewardCoins > 0 || rewardPlan.rewardXp > 0)) {
-      const taskLabel = (byId<HTMLInputElement>('inp-task-label')?.value || '').trim();
       void GrowthCore.grantReward({
         pts: Number(rewardPlan.rewardCoins) || 0,
         xp: Number(rewardPlan.rewardXp) || 0,
@@ -425,6 +579,7 @@ function finishCycle(): void {
       });
     }
     renderStats();
+    renderRecentLogs();
     void persistStats();
     showToast(de ? `🎉 Stark! ${selectedMinutes} Min Fokus geschafft!` : `🎉 太棒了！完成 ${selectedMinutes} 分钟专注！`);
   } else {
@@ -470,6 +625,19 @@ function resetTimer(): void {
   renderTimerVisual();
 }
 
+function checkPendingFailOnReturn(): void {
+  try {
+    if (localStorage.getItem(PENDING_FAIL_STORAGE_KEY) === '1') {
+      pendingFailModal = true;
+    }
+  } catch {
+    // ignore
+  }
+  if (pendingFailModal) {
+    renderFailLogsModal();
+  }
+}
+
 async function init(): Promise<void> {
   const mainState = (await GrowthCore.pullMainState()) || GrowthCore.getMainState();
   if (mainState?.theme) themeId = mainState.theme;
@@ -496,8 +664,31 @@ async function init(): Promise<void> {
   if (Array.isArray(saved?.failedLogs) && saved.failedLogs.length > failedLogs.length) {
     failedLogs = saved.failedLogs.slice(0, 50);
   }
+  if (Array.isArray(saved?.recentLogs)) {
+    recentLogs = saved.recentLogs.slice(0, 30);
+  }
   if (saved?.pendingFailModal) {
     pendingFailModal = true;
+  }
+  checkPendingFailOnReturn();
+
+  const dialSvg = byId<SVGSVGElement>('pomo-dial-svg');
+  if (dialSvg) {
+    dialSvg.addEventListener('pointerdown', (e) => {
+      if (running) return;
+      draggingDial = true;
+      dialSvg.setPointerCapture(e.pointerId);
+      pickStepFromPointer(e.clientX, e.clientY);
+    });
+    dialSvg.addEventListener('pointermove', (e) => {
+      if (!draggingDial || running) return;
+      pickStepFromPointer(e.clientX, e.clientY);
+    });
+    const stopDrag = () => {
+      draggingDial = false;
+    };
+    dialSvg.addEventListener('pointerup', stopDrag);
+    dialSvg.addEventListener('pointercancel', stopDrag);
   }
 
   byId('btn-mode-focus')?.addEventListener('click', () => setMode('focus'));
@@ -519,12 +710,6 @@ async function init(): Promise<void> {
     setText('sound-icon', next ? '🔊' : '🔇');
     if (next) playChime();
   });
-  byId('preset-minutes')?.addEventListener('click', (ev) => {
-    const btn = (ev.target as HTMLElement).closest<HTMLButtonElement>('[data-mins]');
-    if (!btn) return;
-    const mins = Number(btn.dataset.mins);
-    if (mins > 0) setMinutes(mins);
-  });
   byId('pomo-quick-tags')?.addEventListener('click', (ev) => {
     const btn = (ev.target as HTMLElement).closest<HTMLButtonElement>('[data-tag-id]');
     if (!btn) return;
@@ -539,8 +724,28 @@ async function init(): Promise<void> {
   document.addEventListener('visibilitychange', () => {
     if (document.hidden && mode === 'focus' && running) {
       triggerFocusFailure('tab_hidden');
-    } else if (!document.hidden && pendingFailModal) {
-      renderFailLogsModal();
+    } else if (!document.hidden) {
+      checkPendingFailOnReturn();
+    }
+  });
+
+  window.addEventListener('blur', () => {
+    if (mode === 'focus' && running) {
+      setTimeout(() => {
+        if (!document.hasFocus() && mode === 'focus' && running) {
+          triggerFocusFailure('window_blur');
+        }
+      }, 150);
+    }
+  });
+
+  window.addEventListener('focus', () => {
+    checkPendingFailOnReturn();
+  });
+
+  window.addEventListener('pagehide', () => {
+    if (mode === 'focus' && running) {
+      triggerFocusFailure('page_hide');
     }
   });
 
