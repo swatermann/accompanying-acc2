@@ -7,6 +7,12 @@
     "directory": "./dist",
     "binding": "ASSETS"
   },
+  "kv_namespaces": [
+    {
+      "binding": "ACCOMPANYING_KV",
+      "id": "b1cfa4353bd74072a511c3dbea9bc514"
+    }
+  ],
   "previews": {
     "kv_namespaces": [
       {
