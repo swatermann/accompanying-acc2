@@ -5,3 +5,4 @@ dist/
 wrangler.local.jsonc
 *.local
 
+acc_v1/
