@@ -26,17 +26,49 @@ function isFileProtocol(): boolean {
   return typeof window !== 'undefined' && window.location.protocol === 'file:';
 }
 
-export function getCredentials(): Credentials {
+function safeStorageGet(storage: Storage, key: string): string {
   try {
-    const raw = localStorage.getItem(CRED_KEY);
-    if (raw) return JSON.parse(raw) as Credentials;
+    return storage.getItem(key) || '';
   } catch {
-    // ignore malformed credentials
+    return '';
   }
-  return {
-    room: localStorage.getItem('accompanying_room_code') || '',
-    token: localStorage.getItem('accompanying_access_token') || '',
-  };
+}
+
+function safeStorageSet(storage: Storage, key: string, value: string): void {
+  try {
+    storage.setItem(key, value);
+  } catch {
+    // ignore storage quota/privacy errors in restricted iframes
+  }
+}
+
+export function getCredentials(): Credentials {
+  let room = '';
+  let token = '';
+
+  for (const store of [localStorage, sessionStorage]) {
+    try {
+      const raw = safeStorageGet(store, CRED_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as Partial<Credentials>;
+        if (!room && parsed.room) room = String(parsed.room).trim().toUpperCase();
+        if (!token && parsed.token) token = String(parsed.token).trim();
+      }
+    } catch {
+      // ignore malformed credentials
+    }
+    if (!room) room = safeStorageGet(store, 'accompanying_room_code').trim().toUpperCase();
+    if (!token) token = safeStorageGet(store, 'accompanying_access_token').trim();
+    if (room && token) break;
+  }
+
+  if ((!room || !token) && typeof window !== 'undefined') {
+    const params = new URLSearchParams(window.location.search);
+    if (!room) room = (params.get('room') || '').trim().toUpperCase();
+    if (!token) token = (params.get('token') || '').trim();
+  }
+
+  return { room, token };
 }
 
 export function setCredentials(room: string, token: string): Credentials {
@@ -44,7 +76,15 @@ export function setCredentials(room: string, token: string): Credentials {
     room: (room || '').trim().toUpperCase(),
     token: (token || '').trim(),
   };
-  localStorage.setItem(CRED_KEY, JSON.stringify(clean));
+  if (clean.room && clean.token) {
+    const serialized = JSON.stringify(clean);
+    safeStorageSet(localStorage, CRED_KEY, serialized);
+    safeStorageSet(localStorage, 'accompanying_room_code', clean.room);
+    safeStorageSet(localStorage, 'accompanying_access_token', clean.token);
+    safeStorageSet(sessionStorage, CRED_KEY, serialized);
+    safeStorageSet(sessionStorage, 'accompanying_room_code', clean.room);
+    safeStorageSet(sessionStorage, 'accompanying_access_token', clean.token);
+  }
   return clean;
 }
 

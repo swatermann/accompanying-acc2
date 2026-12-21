@@ -685,6 +685,7 @@ function wireEvents(): void {
 }
 
 window.addEventListener('DOMContentLoaded', () => {
+  GrowthCore.captureUrlCredentials();
   wireEvents();
   updateClock();
 

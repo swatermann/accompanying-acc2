@@ -1724,6 +1724,7 @@ Object.assign(window, {
 });
 
 async function init(): Promise<void> {
+  GrowthCore.captureUrlCredentials();
   bindEvents();
 
   const creds = GrowthCore.getCredentials();
