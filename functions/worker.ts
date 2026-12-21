@@ -95,7 +95,15 @@ export default {
     }
 
     if (env.ASSETS) {
-      return env.ASSETS.fetch(request);
+      const assetRes = await env.ASSETS.fetch(request);
+      const headers = new Headers(assetRes.headers);
+      const ancestors = (env.FRAME_ANCESTORS || "'self'").trim();
+      headers.set('Content-Security-Policy', `frame-ancestors ${ancestors}`);
+      return new Response(assetRes.body, {
+        status: assetRes.status,
+        statusText: assetRes.statusText,
+        headers,
+      });
     }
     return new Response('Not Found', { status: 404 });
   },

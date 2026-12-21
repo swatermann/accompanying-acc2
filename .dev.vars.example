@@ -6,3 +6,5 @@ ADMIN_SECRET=change-me-to-a-strong-random-secret
 ADMIN_EMAIL=admin@example.com
 RESEND_API_KEY=re_your_resend_api_key
 SENDER_EMAIL=Accompanying System <noreply@example.com>
+# Optional: space-separated CSP frame-ancestors allowlist (default: 'self')
+# FRAME_ANCESTORS="'self' http://192.168.1.100:8123 https://ha.example.com"

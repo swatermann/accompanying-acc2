@@ -5,6 +5,7 @@ export interface Env {
   ADMIN_EMAIL?: string;
   RESEND_API_KEY?: string;
   SENDER_EMAIL?: string;
+  FRAME_ANCESTORS?: string;
 }
 
 export const CORS_HEADERS: Record<string, string> = {
