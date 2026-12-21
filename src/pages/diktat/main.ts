@@ -1615,27 +1615,19 @@ function setSpeechRate(rate: number): void {
   const targetAudioRate = rate < 0.8 ? 0.82 : 1.0;
 
   if (state.playStatus === 'playing') {
-    // 1. HTMLAudioElement (cloud TTS): pause, adjust playbackRate, and resume from exact timestamp
+    if (chunkTimer) {
+      clearTimeout(chunkTimer);
+      chunkTimer = null;
+    }
     if (currentAudioPlayer && currentAudioPlayer.src) {
-      const audio = currentAudioPlayer;
-      audio.pause();
-      audio.playbackRate = targetAudioRate;
-      const sessionId = playbackSessionId;
-      audio.play().catch(() => {
-        if (sessionId !== playbackSessionId) return;
-      });
-      return;
-    }
-    // 2. Web Speech API: continue from last spoken word boundary at the new speed
-    if (currentUtterance && currentSpokenText) {
-      const remaining = currentSpokenText.slice(currentSpokenCharIndex).trim() || currentSpokenText;
-      const onDone = currentSegmentOnFinished;
-      const sessionId = playbackSessionId;
+      currentAudioPlayer.pause();
+      currentAudioPlayer.playbackRate = targetAudioRate;
+    } else if (currentUtterance && currentSpokenText) {
+      pausedRemainingSpeechText = currentSpokenText.slice(currentSpokenCharIndex).trim() || currentSpokenText;
       clearActiveSpeechSynthesis();
-      speakGermanSegment(remaining, rate, onDone, sessionId);
-      return;
     }
-    // 3. In inter-chunk gap (chunkTimer active): next chunk will automatically use updated state.speechRate
+    state.playStatus = 'paused';
+    updatePlayButtonVisual();
     return;
   }
 
