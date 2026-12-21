@@ -9,6 +9,32 @@
   <meta name="theme-color" content="#1a1638" />
   <link rel="manifest" href="/manifest.json" />
   <title>Accompanying · 番茄专注时钟</title>
+  <style>
+    @keyframes pomoRingPulse {
+      0%, 100% { filter: drop-shadow(0 0 6px rgba(251, 113, 133, 0.55)); }
+      50% { filter: drop-shadow(0 0 16px rgba(251, 146, 60, 0.9)); }
+    }
+    @keyframes pomoRingPulseBreak {
+      0%, 100% { filter: drop-shadow(0 0 6px rgba(52, 211, 153, 0.55)); }
+      50% { filter: drop-shadow(0 0 16px rgba(45, 212, 191, 0.9)); }
+    }
+    @keyframes pomoPop {
+      0% { transform: scale(1); }
+      40% { transform: scale(1.08); }
+      100% { transform: scale(1); }
+    }
+    @keyframes pomoShake {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-6px); }
+      40%, 80% { transform: translateX(6px); }
+    }
+    .pomo-ring-active { animation: pomoRingPulse 2.4s ease-in-out infinite; }
+    .pomo-ring-active-break { animation: pomoRingPulseBreak 2.4s ease-in-out infinite; }
+    .pomo-pop { animation: pomoPop 0.22s ease-out; }
+    .pomo-shake { animation: pomoShake 0.36s ease-in-out; }
+    #pomo-dial-ticks, #pomo-dial-knob { transition: opacity 0.28s ease, transform 0.28s ease; transform-origin: 120px 120px; }
+    .pomo-dial-hidden { opacity: 0 !important; transform: scale(0.92); pointer-events: none !important; }
+  </style>
 </head>
 <body class="accompanying-shell pb-16 overflow-x-hidden">
   <div id="toast-container" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-[120] flex flex-col-reverse items-center gap-2 w-[92%] max-w-md pointer-events-none"></div>

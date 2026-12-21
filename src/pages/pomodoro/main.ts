@@ -131,6 +131,73 @@ function polarToCartesian(degFromTop: number, radius = RING_RADIUS): { x: number
   };
 }
 
+function ensureAudioCtx(): AudioContext | null {
+  if (!isSoundEnabled()) return null;
+  try {
+    if (!audioCtx) {
+      const Ctx =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      if (!Ctx) return null;
+      audioCtx = new Ctx();
+    }
+    if (audioCtx.state === 'suspended') void audioCtx.resume();
+    return audioCtx;
+  } catch {
+    return null;
+  }
+}
+
+function playTone(freqs: number[], duration = 0.08, step = 0.06, type: OscillatorType = 'sine', volume = 0.12): void {
+  const ctx = ensureAudioCtx();
+  if (!ctx) return;
+  try {
+    const now = ctx.currentTime;
+    freqs.forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now + i * step);
+      gain.gain.setValueAtTime(volume, now + i * step);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + i * step + duration);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now + i * step);
+      osc.stop(now + i * step + duration + 0.02);
+    });
+  } catch {
+    // ignore audio block
+  }
+}
+
+function playTickSound(): void {
+  playTone([880], 0.045, 0, 'triangle', 0.09);
+}
+
+function playStartSound(): void {
+  playTone([440, 659.25], 0.14, 0.08, 'triangle', 0.13);
+}
+
+function playPauseSound(): void {
+  playTone([523.25, 392], 0.12, 0.07, 'sine', 0.1);
+}
+
+function playResetSound(): void {
+  playTone([330], 0.09, 0, 'sine', 0.08);
+}
+
+function playFailSound(): void {
+  playTone([311.13, 261.63, 196], 0.2, 0.12, 'sawtooth', 0.1);
+}
+
+function pulseTimeDisplay(): void {
+  const el = byId('pomo-time-display');
+  if (!el) return;
+  el.classList.remove('pomo-pop');
+  void el.offsetWidth;
+  el.classList.add('pomo-pop');
+}
+
 function playChime(): void {
   if (!isSoundEnabled()) return;
   try {
@@ -293,7 +360,16 @@ function renderFailLogsModal(): void {
       })
       .join('');
   }
+  const wasHidden = modal.classList.contains('hidden');
   modal.classList.toggle('hidden', !pendingFailModal);
+  if (pendingFailModal && wasHidden) {
+    const card = modal.querySelector('.glass-card');
+    if (card) {
+      card.classList.remove('pomo-shake');
+      void (card as HTMLElement).offsetWidth;
+      card.classList.add('pomo-shake');
+    }
+  }
 }
 
 function renderDialTicks(): void {
@@ -329,10 +405,24 @@ function renderTimerVisual(): void {
     ratio = (stepIdx + 1) / steps.length;
   }
 
+  const isIdle = !running && remainingSeconds === totalSeconds;
+  const ticksEl = byId('pomo-dial-ticks');
+  const dialSvgEl = byId('pomo-dial-svg');
+
   if (ring) {
     ring.style.strokeDasharray = String(RING_CIRCUMFERENCE);
     ring.style.strokeDashoffset = String(RING_CIRCUMFERENCE * (1 - ratio));
     ring.style.stroke = mode === 'focus' ? '#fb7185' : '#34d399';
+    ring.classList.toggle('pomo-ring-active', running && mode === 'focus');
+    ring.classList.toggle('pomo-ring-active-break', running && mode === 'break');
+  }
+
+  if (ticksEl) {
+    ticksEl.classList.toggle('pomo-dial-hidden', !isIdle);
+  }
+  if (dialSvgEl) {
+    dialSvgEl.classList.toggle('cursor-pointer', isIdle);
+    dialSvgEl.classList.toggle('cursor-default', !isIdle);
   }
 
   if (knob) {
@@ -342,8 +432,7 @@ function renderTimerVisual(): void {
       c.setAttribute('cx', pos.x.toFixed(1));
       c.setAttribute('cy', pos.y.toFixed(1));
     });
-    knob.style.opacity = running ? '0.35' : '1';
-    knob.style.pointerEvents = running ? 'none' : 'auto';
+    knob.classList.toggle('pomo-dial-hidden', !isIdle);
   }
 
   const badge = byId('pomo-phase-badge');
@@ -414,6 +503,7 @@ function applyThemeAndI18n(): void {
 
   renderQuickTags();
   renderRewardPlanBanner();
+  playFailSound();
   renderTimerVisual();
   renderStats();
   renderRecentLogs();
@@ -514,7 +604,7 @@ function setMinutes(mins: number): void {
 }
 
 function pickStepFromPointer(clientX: number, clientY: number): void {
-  if (running) return;
+  if (running || remainingSeconds < totalSeconds) return;
   const svg = byId<SVGSVGElement>('pomo-dial-svg');
   if (!svg) return;
   const rect = svg.getBoundingClientRect();
@@ -541,6 +631,8 @@ function pickStepFromPointer(clientX: number, clientY: number): void {
   });
   if (bestMins !== selectedMinutes) {
     setMinutes(bestMins);
+    playTickSound();
+    pulseTimeDisplay();
   }
 }
 
@@ -592,6 +684,7 @@ function toggleStartPause(): void {
   if (running) {
     remainingSeconds = Math.max(0, Math.ceil((endTimestamp - Date.now()) / 1000));
     stopTick();
+    playPauseSound();
     renderTimerVisual();
     return;
   }
@@ -602,6 +695,8 @@ function toggleStartPause(): void {
   failPenaltyTriggered = false;
   running = true;
   endTimestamp = Date.now() + remainingSeconds * 1000;
+  playStartSound();
+  pulseTimeDisplay();
   renderTimerVisual();
 
   tickTimer = setInterval(() => {
@@ -622,6 +717,8 @@ function resetTimer(): void {
   stopTick();
   remainingSeconds = totalSeconds;
   failPenaltyTriggered = false;
+  playResetSound();
+  pulseTimeDisplay();
   renderTimerVisual();
 }
 
