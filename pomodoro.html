@@ -50,27 +50,36 @@
         <input id="inp-task-label" type="text" maxlength="40" placeholder="正在专注什么？（如：数学作业 / 德语阅读）" class="w-full text-center px-3.5 py-2 rounded-xl bg-slate-950/70 border border-white/10 text-xs sm:text-sm font-bold text-white placeholder:text-slate-400 focus:outline-none focus:border-amber-400" />
       </div>
 
-      <div class="relative w-60 h-60 sm:w-64 sm:h-64 flex items-center justify-center">
+      <div class="relative w-64 h-64 sm:w-72 sm:h-72 flex items-center justify-center">
         <svg class="w-full h-full -rotate-90" viewBox="0 0 220 220" aria-hidden="true">
           <circle cx="110" cy="110" r="96" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="12" />
           <circle id="pomo-ring" cx="110" cy="110" r="96" fill="none" stroke="#fb7185" stroke-width="12" stroke-linecap="round" stroke-dasharray="603.19" stroke-dashoffset="0" class="transition-all duration-300" />
         </svg>
-        <div class="absolute inset-0 flex flex-col items-center justify-center text-center">
-          <div id="pomo-phase-badge" class="text-[11px] font-extrabold uppercase tracking-wider text-rose-300 mb-1">FOCUS</div>
-          <div id="pomo-time-display" class="text-5xl sm:text-6xl font-black font-mono text-white tracking-tight">25:00</div>
-          <div id="pomo-status-text" class="text-xs text-slate-300 mt-1.5">准备开始</div>
+        <div class="absolute inset-0 flex flex-col items-center justify-center text-center px-6">
+          <div id="pomo-phase-badge" class="text-[11px] font-extrabold uppercase tracking-wider text-rose-300 mb-0.5">FOCUS</div>
+          <div id="pomo-time-display" class="text-4xl sm:text-5xl font-black font-mono text-white tracking-tight">25:00</div>
+          <div id="pomo-status-text" class="text-[11px] text-slate-300 mt-1">准备开始</div>
+          <div class="flex items-center justify-center gap-1.5 mt-3">
+            <button type="button" id="btn-pomo-start" class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 font-black text-xs shadow active:scale-95 transition">
+              ▶ <span id="ui-btn-start">开始</span>
+            </button>
+            <button type="button" id="btn-pomo-reset" class="px-2.5 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-slate-100 font-bold text-xs active:scale-95 transition">
+              ↺ <span id="ui-btn-reset">重置</span>
+            </button>
+          </div>
         </div>
       </div>
 
       <div id="preset-minutes" class="flex flex-wrap justify-center gap-2"></div>
 
-      <div class="flex items-center gap-3 w-full max-w-xs">
-        <button type="button" id="btn-pomo-start" class="flex-[2] py-3.5 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 font-black text-sm sm:text-base shadow-lg active:scale-95 transition">
-          ▶ <span id="ui-btn-start">开始专注</span>
-        </button>
-        <button type="button" id="btn-pomo-reset" class="flex-1 py-3.5 rounded-2xl bg-white/10 hover:bg-white/20 text-slate-200 font-bold text-xs sm:text-sm active:scale-95 transition">
-          ↺ <span id="ui-btn-reset">重置</span>
-        </button>
+      <div class="w-full space-y-1.5">
+        <div id="ui-tags-label" class="text-[11px] font-bold text-slate-300 text-center">快捷标签（中德双语）</div>
+        <div id="pomo-quick-tags" class="flex flex-wrap justify-center gap-1.5"></div>
+      </div>
+
+      <div id="pomo-reward-banner" class="w-full rounded-2xl bg-amber-500/10 border border-amber-400/25 px-3.5 py-2.5 text-xs text-amber-200 flex items-center justify-between gap-2">
+        <span id="ui-reward-plan-text">🎁 奖励计划：完成 +10 金币 / +15 XP · 切出扣 10 金币</span>
+        <span id="pomo-balance-pill" class="font-mono font-black text-amber-300 shrink-0">0 💰</span>
       </div>
     </main>
 
@@ -91,6 +100,19 @@
         </div>
       </div>
     </section>
+  </div>
+
+
+  <div id="pomo-fail-modal" class="hidden fixed inset-0 z-[130] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-card rounded-3xl max-w-sm w-full p-5 border border-rose-400/40 space-y-4 text-center">
+      <div class="text-4xl">💥</div>
+      <h2 id="ui-fail-modal-title" class="text-lg font-black text-rose-300">上次番茄钟失败了，再接再厉！</h2>
+      <p id="ui-fail-modal-desc" class="text-xs text-slate-200 leading-relaxed">专注期间切出或离开页面已触发防退出提醒并扣除金币。</p>
+      <div id="pomo-fail-logs" class="text-left max-h-36 overflow-y-auto space-y-1.5 bg-slate-950/60 rounded-2xl p-2.5 border border-white/10 text-[11px] text-slate-300"></div>
+      <button type="button" id="btn-close-fail-modal" class="w-full py-2.5 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 font-black text-xs active:scale-95 transition">
+        <span id="ui-fail-modal-btn">知道了，再接再厉</span>
+      </button>
+    </div>
   </div>
 
   <script type="module" src="/src/pages/pomodoro/main.ts"></script>

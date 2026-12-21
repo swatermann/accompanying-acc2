@@ -83,6 +83,25 @@ export interface RewardLogEntry {
   ts: number;
 }
 
+
+export interface PomodoroRewardPlan {
+  enabled: boolean;
+  rewardCoins: number;
+  rewardXp: number;
+  penaltyCoins: number;
+  labelZh: string;
+  labelDe: string;
+}
+
+export interface PomodoroFailLog {
+  id: string;
+  ts: number;
+  reason: string;
+  taskLabel: string;
+  remainingSeconds: number;
+  penaltyCoins: number;
+}
+
 export interface MainState {
   theme: ThemeId | string;
   lang: LangCode;
@@ -106,6 +125,8 @@ export interface MainState {
   lastHaEvent?: Record<string, unknown>;
   syncRoom?: string;
   migratedFromLegacyAt?: number;
+  pomodoroRewardPlan?: PomodoroRewardPlan;
+  pomodoroFailLogs?: PomodoroFailLog[];
   updatedAt?: number;
 }
 

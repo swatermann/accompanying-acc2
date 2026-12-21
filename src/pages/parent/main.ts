@@ -640,6 +640,53 @@ function renderAll(): void {
       .join('');
   }
 
+  // 6.5 番茄钟奖励计划与失败记录
+  const pomoPlan = state.pomodoroRewardPlan || {
+    enabled: true,
+    rewardCoins: 10,
+    rewardXp: 15,
+    penaltyCoins: 10,
+    labelZh: '番茄专注奖励计划',
+    labelDe: 'Pomodoro Belohnungsplan',
+  };
+  const pomoEnabledEl = byId<HTMLInputElement>('pomo-plan-enabled');
+  const pomoCoinsEl = byId<HTMLInputElement>('pomo-reward-coins');
+  const pomoXpEl = byId<HTMLInputElement>('pomo-reward-xp');
+  const pomoPenaltyEl = byId<HTMLInputElement>('pomo-penalty-coins');
+  if (pomoEnabledEl) pomoEnabledEl.checked = pomoPlan.enabled !== false;
+  if (pomoCoinsEl) pomoCoinsEl.value = String(pomoPlan.rewardCoins ?? 10);
+  if (pomoXpEl) pomoXpEl.value = String(pomoPlan.rewardXp ?? 15);
+  if (pomoPenaltyEl) pomoPenaltyEl.value = String(pomoPlan.penaltyCoins ?? 10);
+  setText('pomo-plan-title', isDe ? '🍅 Pomodoro Belohnungsplan & Fehlschläge' : '🍅 番茄钟奖励计划与失败记录');
+  setText('ui-pomo-plan-enabled', isDe ? 'Aktiv' : '启用');
+  setText('ui-pomo-reward-coins', isDe ? 'Münzen' : '完成金币');
+  setText('ui-pomo-reward-xp', isDe ? 'XP' : '完成 XP');
+  setText('ui-pomo-penalty-coins', isDe ? 'Strafe' : '切出扣币');
+  setText('btn-save-pomo-plan', isDe ? 'Pomodoro-Plan speichern' : '保存番茄钟奖励计划');
+  const failListEl = byId('parent-pomo-fail-logs');
+  if (failListEl) {
+    const logs = Array.isArray(state.pomodoroFailLogs) ? state.pomodoroFailLogs : [];
+    if (logs.length === 0) {
+      failListEl.innerHTML = `<div class="text-slate-400 text-[11px]">${isDe ? 'Keine Fehlschläge' : '暂无历史失败记录'}</div>`;
+    } else {
+      failListEl.innerHTML = logs
+        .slice(0, 12)
+        .map((it) => {
+          const dt = new Date(it.ts || Date.now()).toLocaleString(isDe ? 'de-DE' : 'zh-CN', {
+            month: '2-digit',
+            day: '2-digit',
+            hour: '2-digit',
+            minute: '2-digit',
+          });
+          return `<div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-slate-950/60 border border-white/10">
+            <span class="truncate text-slate-200">${dt} · ${escapeHtml(it.taskLabel || '专注')} (${escapeHtml(it.reason || 'leave')})</span>
+            <span class="text-rose-300 font-mono shrink-0">-${Number(it.penaltyCoins) || 0}</span>
+          </div>`;
+        })
+        .join('');
+    }
+  }
+
   // 7. 奖励与扣分
   setText('ui-rw-pen-title', isDe ? 'Wünsche & Regeln' : '许愿奖励 & 自律扣分规则');
   setText(
@@ -2506,3 +2553,25 @@ if (document.readyState === 'loading') {
 } else {
   void init();
 }
+
+async function savePomodoroPlan(): Promise<void> {
+  const enabled = Boolean(byId<HTMLInputElement>('pomo-plan-enabled')?.checked);
+  const rewardCoins = Math.max(0, Number(byId<HTMLInputElement>('pomo-reward-coins')?.value) || 0);
+  const rewardXp = Math.max(0, Number(byId<HTMLInputElement>('pomo-reward-xp')?.value) || 0);
+  const penaltyCoins = Math.max(0, Number(byId<HTMLInputElement>('pomo-penalty-coins')?.value) || 0);
+  state.pomodoroRewardPlan = {
+    enabled,
+    rewardCoins,
+    rewardXp,
+    penaltyCoins,
+    labelZh: '番茄专注奖励计划',
+    labelDe: 'Pomodoro Belohnungsplan',
+  };
+  await persist();
+  await GrowthCore.saveModuleData('pomodoro', {
+    rewardPlan: state.pomodoroRewardPlan,
+    failedLogs: state.pomodoroFailLogs || [],
+  });
+  toast(state.lang === 'de' ? 'Pomodoro-Plan gespeichert' : '番茄钟奖励计划已保存并同步');
+}
+(window as unknown as { savePomodoroPlan?: typeof savePomodoroPlan }).savePomodoroPlan = savePomodoroPlan;
