@@ -90,6 +90,8 @@ let currentSpokenText = '';
 let currentSpokenCharIndex = 0;
 let currentSegmentOnFinished: (() => void) | null = null;
 let pausedRemainingSpeechText = '';
+let speechStartedAt = 0;
+const ttsBlobCache = new Map<string, string>();
 let toastTimeout: ReturnType<typeof setTimeout> | null = null;
 
 function byId<T extends HTMLElement = HTMLElement>(id: string): T | null {
@@ -1284,8 +1286,9 @@ function togglePlayPauseSentence(): void {
     }
     if (currentAudioPlayer) {
       currentAudioPlayer.pause();
-    } else if ('speechSynthesis' in window && window.speechSynthesis.speaking) {
-      window.speechSynthesis.pause();
+    } else if ('speechSynthesis' in window && (window.speechSynthesis.speaking || currentUtterance)) {
+      pausedRemainingSpeechText = estimateRemainingSpeechText();
+      clearActiveSpeechSynthesis();
     }
     state.playStatus = 'paused';
     updatePlayButtonVisual();
@@ -1397,6 +1400,62 @@ function getNativeGermanVoice(): SpeechSynthesisVoice | null {
   );
 }
 
+function estimateRemainingSpeechText(): string {
+  if (!currentSpokenText) return '';
+  let idx = currentSpokenCharIndex;
+  if (idx <= 0 && speechStartedAt > 0) {
+    const elapsedSec = Math.max(0, (Date.now() - speechStartedAt) / 1000);
+    const charsPerSec = state.speechRate < 0.8 ? 9 : 14;
+    const approx = Math.min(currentSpokenText.length - 1, Math.floor(elapsedSec * charsPerSec));
+    if (approx > 0) {
+      const nextSpace = currentSpokenText.indexOf(' ', approx);
+      idx = nextSpace > 0 ? nextSpace + 1 : approx;
+    }
+  }
+  return currentSpokenText.slice(idx).trim() || currentSpokenText;
+}
+
+function speakWithNativeSpeech(
+  spokenText: string,
+  rate = 0.9,
+  onFinished: (() => void) | null = null,
+  sessionId = playbackSessionId
+): void {
+  if (sessionId !== playbackSessionId) return;
+  const deVoice = getNativeGermanVoice();
+  if (!deVoice || !('speechSynthesis' in window)) {
+    showToast(state.uiLang === 'de' ? 'Audio-Fehler' : '音频播放受阻，请点击重试');
+    state.playStatus = 'idle';
+    updatePlayButtonVisual();
+    return;
+  }
+  const utterance = new SpeechSynthesisUtterance(spokenText);
+  utterance.voice = deVoice;
+  utterance.lang = 'de-DE';
+  utterance.rate = rate;
+  currentUtterance = utterance;
+  speechStartedAt = Date.now();
+  utterance.onboundary = (ev) => {
+    if (sessionId !== playbackSessionId || currentUtterance !== utterance) return;
+    if (typeof ev.charIndex === 'number' && ev.charIndex >= 0) {
+      currentSpokenCharIndex = ev.charIndex;
+    }
+  };
+  utterance.onend = () => {
+    if (sessionId !== playbackSessionId || currentUtterance !== utterance) return;
+    currentUtterance = null;
+    if (typeof onFinished === 'function') onFinished();
+  };
+  utterance.onerror = (ev) => {
+    if (sessionId !== playbackSessionId || currentUtterance !== utterance) return;
+    currentUtterance = null;
+    if (ev.error === 'canceled' || ev.error === 'interrupted') return;
+    state.playStatus = 'idle';
+    updatePlayButtonVisual();
+  };
+  window.speechSynthesis.speak(utterance);
+}
+
 function speakGermanSegment(
   spokenText: string,
   rate = 0.9,
@@ -1407,73 +1466,67 @@ function speakGermanSegment(
   clearActiveSpeechSynthesis();
   clearActiveAudioElement();
 
-  const deVoice = getNativeGermanVoice();
-  const isWeChat = /MicroMessenger/i.test(navigator.userAgent);
-
   currentSpokenText = spokenText;
   currentSpokenCharIndex = 0;
   currentSegmentOnFinished = onFinished;
   pausedRemainingSpeechText = '';
+  speechStartedAt = 0;
 
-  if (deVoice && !isWeChat && 'speechSynthesis' in window) {
-    const utterance = new SpeechSynthesisUtterance(spokenText);
-    utterance.voice = deVoice;
-    utterance.lang = 'de-DE';
-    utterance.rate = rate;
-    currentUtterance = utterance;
-    utterance.onboundary = (ev) => {
-      if (sessionId !== playbackSessionId || currentUtterance !== utterance) return;
-      if (typeof ev.charIndex === 'number' && ev.charIndex >= 0) {
-        currentSpokenCharIndex = ev.charIndex;
-      }
-    };
-    utterance.onend = () => {
-      if (sessionId !== playbackSessionId || currentUtterance !== utterance) return;
-      currentUtterance = null;
-      if (typeof onFinished === 'function') onFinished();
-    };
-    utterance.onerror = (ev) => {
-      if (sessionId !== playbackSessionId || currentUtterance !== utterance) return;
-      currentUtterance = null;
-      if (ev.error === 'canceled' || ev.error === 'interrupted') return;
-      if (state.playStatus !== 'playing') return;
-      playCloudGermanAudio(spokenText, rate, onFinished, sessionId);
-    };
-    window.speechSynthesis.speak(utterance);
+  // Prefer Blob-cached HTMLAudioElement (/api/tts) for exact pause/resume & speed switching across all browsers
+  if (spokenText.length <= 200) {
+    void playCloudGermanAudio(spokenText, rate, onFinished, sessionId);
   } else {
-    playCloudGermanAudio(spokenText, rate, onFinished, sessionId);
+    speakWithNativeSpeech(spokenText, rate, onFinished, sessionId);
   }
 }
 
-function playCloudGermanAudio(
+async function playCloudGermanAudio(
   spokenText: string,
   rate = 0.9,
   onFinished: (() => void) | null = null,
   sessionId = playbackSessionId
-): void {
+): Promise<void> {
   if (sessionId !== playbackSessionId) return;
   clearActiveAudioElement();
-  const audio = new Audio(`/api/tts?text=${encodeURIComponent(spokenText)}`);
-  audio.playbackRate = rate < 0.8 ? 0.82 : 1.0;
-  currentAudioPlayer = audio;
-  audio.onended = () => {
-    if (sessionId !== playbackSessionId || currentAudioPlayer !== audio) return;
+  const targetRate = rate < 0.8 ? 0.72 : 1.0;
+
+  try {
+    let blobUrl = ttsBlobCache.get(spokenText);
+    if (!blobUrl) {
+      const res = await fetch(`/api/tts?text=${encodeURIComponent(spokenText)}`);
+      if (!res.ok) throw new Error('TTS HTTP error');
+      const blob = await res.blob();
+      if (blob.size < 100) throw new Error('TTS empty blob');
+      blobUrl = URL.createObjectURL(blob);
+      ttsBlobCache.set(spokenText, blobUrl);
+    }
+    if (sessionId !== playbackSessionId) return;
+
+    const audio = new Audio(blobUrl);
+    audio.playbackRate = targetRate;
+    currentAudioPlayer = audio;
+    audio.onended = () => {
+      if (sessionId !== playbackSessionId || currentAudioPlayer !== audio) return;
+      currentAudioPlayer = null;
+      if (typeof onFinished === 'function') onFinished();
+    };
+    audio.onerror = () => {
+      if (sessionId !== playbackSessionId || currentAudioPlayer !== audio) return;
+      currentAudioPlayer = null;
+      speakWithNativeSpeech(spokenText, rate, onFinished, sessionId);
+    };
+    if (state.playStatus === 'paused') {
+      // User paused or switched speed while audio was fetching: keep ready at t=0 in paused state
+      return;
+    }
+    await audio.play();
+  } catch {
+    if (sessionId !== playbackSessionId) return;
     currentAudioPlayer = null;
-    if (typeof onFinished === 'function') onFinished();
-  };
-  audio.onerror = () => {
-    if (sessionId !== playbackSessionId || currentAudioPlayer !== audio) return;
-    currentAudioPlayer = null;
-    showToast(state.uiLang === 'de' ? 'Audio-Fehler' : '音频播放受阻，请点击重试');
-    state.playStatus = 'idle';
-    updatePlayButtonVisual();
-  };
-  audio.play().catch(() => {
-    if (sessionId !== playbackSessionId || currentAudioPlayer !== audio) return;
-    currentAudioPlayer = null;
-    state.playStatus = 'idle';
-    updatePlayButtonVisual();
-  });
+    if (state.playStatus === 'playing') {
+      speakWithNativeSpeech(spokenText, rate, onFinished, sessionId);
+    }
+  }
 }
 
 function speakText(text: string, rate = 0.9): void {
@@ -1612,7 +1665,7 @@ function setSpeechRate(rate: number): void {
       btnNormal.className = 'px-4 py-2 rounded-lg text-xs font-semibold text-slate-500 transition';
     }
   }
-  const targetAudioRate = rate < 0.8 ? 0.82 : 1.0;
+  const targetAudioRate = rate < 0.8 ? 0.72 : 1.0;
 
   if (state.playStatus === 'playing') {
     if (chunkTimer) {
@@ -1623,7 +1676,7 @@ function setSpeechRate(rate: number): void {
       currentAudioPlayer.pause();
       currentAudioPlayer.playbackRate = targetAudioRate;
     } else if (currentUtterance && currentSpokenText) {
-      pausedRemainingSpeechText = currentSpokenText.slice(currentSpokenCharIndex).trim() || currentSpokenText;
+      pausedRemainingSpeechText = estimateRemainingSpeechText();
       clearActiveSpeechSynthesis();
     }
     state.playStatus = 'paused';
@@ -1637,7 +1690,7 @@ function setSpeechRate(rate: number): void {
       return;
     }
     if (currentUtterance && currentSpokenText) {
-      pausedRemainingSpeechText = currentSpokenText.slice(currentSpokenCharIndex).trim() || currentSpokenText;
+      pausedRemainingSpeechText = estimateRemainingSpeechText();
       clearActiveSpeechSynthesis();
     }
   }
