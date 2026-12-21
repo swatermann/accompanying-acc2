@@ -82,6 +82,8 @@ const state: DiktatState = {
 
 let chunkTimer: ReturnType<typeof setTimeout> | null = null;
 let currentAudioPlayer: HTMLAudioElement | null = null;
+let currentUtterance: SpeechSynthesisUtterance | null = null;
+let playbackSessionId = 0;
 let activeSpeechQueue: string[] = [];
 let activeQueueIndex = 0;
 let toastTimeout: ReturnType<typeof setTimeout> | null = null;
@@ -1089,7 +1091,6 @@ function goToStep(stepNum: number): void {
     indicator?.classList.add('hidden');
     state.currentSentenceIdx = 0;
     updateDictationUI();
-    setTimeout(() => playCurrentSentence(), 400);
   } else {
     header?.classList.remove('hidden');
     indicator?.classList.remove('hidden');
@@ -1227,20 +1228,43 @@ function updatePlayButtonVisual(): void {
   }
 }
 
-function stopAllAudioPlayback(): void {
-  if (chunkTimer) {
-    clearTimeout(chunkTimer);
-    chunkTimer = null;
+function clearActiveAudioElement(): void {
+  if (!currentAudioPlayer) return;
+  const audio = currentAudioPlayer;
+  currentAudioPlayer = null;
+  audio.onended = null;
+  audio.onerror = null;
+  audio.pause();
+  try {
+    audio.currentTime = 0;
+    audio.removeAttribute('src');
+    audio.load();
+  } catch {
+    // ignore media reset errors
+  }
+}
+
+function clearActiveSpeechSynthesis(): void {
+  if (currentUtterance) {
+    currentUtterance.onend = null;
+    currentUtterance.onerror = null;
+    currentUtterance = null;
   }
   if ('speechSynthesis' in window) {
     window.speechSynthesis.cancel();
   }
-  if (currentAudioPlayer) {
-    currentAudioPlayer.pause();
-    currentAudioPlayer.currentTime = 0;
-    currentAudioPlayer = null;
+}
+
+function stopAllAudioPlayback(): void {
+  playbackSessionId += 1;
+  if (chunkTimer) {
+    clearTimeout(chunkTimer);
+    chunkTimer = null;
   }
+  clearActiveSpeechSynthesis();
+  clearActiveAudioElement();
   state.playStatus = 'idle';
+  byId('chunk-status-pill')?.classList.add('hidden');
   updatePlayButtonVisual();
 }
 
@@ -1250,7 +1274,7 @@ function togglePlayPauseSentence(): void {
       clearTimeout(chunkTimer);
       chunkTimer = null;
     }
-    if (currentAudioPlayer && !currentAudioPlayer.paused) {
+    if (currentAudioPlayer) {
       currentAudioPlayer.pause();
     } else if ('speechSynthesis' in window && window.speechSynthesis.speaking) {
       window.speechSynthesis.pause();
@@ -1261,14 +1285,35 @@ function togglePlayPauseSentence(): void {
   }
 
   if (state.playStatus === 'paused') {
-    state.playStatus = 'playing';
-    updatePlayButtonVisual();
-    if (currentAudioPlayer && currentAudioPlayer.paused && currentAudioPlayer.src) {
-      currentAudioPlayer.play().catch(() => playCurrentSentence());
-    } else if ('speechSynthesis' in window && window.speechSynthesis.paused) {
+    if (currentAudioPlayer && currentAudioPlayer.src) {
+      const sessionId = playbackSessionId;
+      const audio = currentAudioPlayer;
+      state.playStatus = 'playing';
+      updatePlayButtonVisual();
+      audio.play().catch(() => {
+        if (sessionId !== playbackSessionId) return;
+        stopAllAudioPlayback();
+        playQueueFrom(activeQueueIndex, playbackSessionId);
+      });
+      return;
+    }
+    if (
+      'speechSynthesis' in window &&
+      currentUtterance &&
+      (window.speechSynthesis.paused || window.speechSynthesis.speaking)
+    ) {
+      state.playStatus = 'playing';
+      updatePlayButtonVisual();
       window.speechSynthesis.resume();
+      return;
+    }
+    // Paused during inter-chunk gap or utterance was dropped by browser: restart cleanly from current chunk
+    const resumeIdx = activeQueueIndex;
+    stopAllAudioPlayback();
+    if (activeSpeechQueue.length > 0 && resumeIdx < activeSpeechQueue.length) {
+      playQueueFrom(resumeIdx, playbackSessionId);
     } else {
-      playQueueFrom(activeQueueIndex);
+      playCurrentSentence();
     }
     return;
   }
@@ -1296,7 +1341,11 @@ function togglePunctMode(): void {
       ? 'px-3 py-1.5 rounded-xl border border-emerald-500/60 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-xs font-extrabold flex items-center gap-1.5 transition'
       : 'btn-secondary px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-slate-500 text-xs font-bold flex items-center gap-1.5 transition';
   }
-  restartCurrentSentence();
+  if (state.playStatus === 'playing') {
+    restartCurrentSentence();
+  } else {
+    stopAllAudioPlayback();
+  }
 }
 
 function toggleChunkMode(): void {
@@ -1314,7 +1363,11 @@ function toggleChunkMode(): void {
       ? 'px-3 py-1.5 rounded-xl border border-brand-500/60 bg-brand-500/15 text-brand-600 dark:text-blue-300 text-xs font-extrabold flex items-center gap-1.5 transition'
       : 'btn-secondary px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-slate-600 text-xs font-bold flex items-center gap-1.5 transition';
   }
-  restartCurrentSentence();
+  if (state.playStatus === 'playing') {
+    restartCurrentSentence();
+  } else {
+    stopAllAudioPlayback();
+  }
 }
 
 function getNativeGermanVoice(): SpeechSynthesisVoice | null {
@@ -1327,47 +1380,69 @@ function getNativeGermanVoice(): SpeechSynthesisVoice | null {
   );
 }
 
-function speakGermanSegment(spokenText: string, rate = 0.9, onFinished: (() => void) | null = null): void {
+function speakGermanSegment(
+  spokenText: string,
+  rate = 0.9,
+  onFinished: (() => void) | null = null,
+  sessionId = playbackSessionId
+): void {
+  if (sessionId !== playbackSessionId) return;
+  clearActiveSpeechSynthesis();
+  clearActiveAudioElement();
+
   const deVoice = getNativeGermanVoice();
   const isWeChat = /MicroMessenger/i.test(navigator.userAgent);
 
   if (deVoice && !isWeChat && 'speechSynthesis' in window) {
-    window.speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(spokenText);
     utterance.voice = deVoice;
     utterance.lang = 'de-DE';
     utterance.rate = rate;
+    currentUtterance = utterance;
     utterance.onend = () => {
+      if (sessionId !== playbackSessionId || currentUtterance !== utterance) return;
+      currentUtterance = null;
       if (typeof onFinished === 'function') onFinished();
     };
-    utterance.onerror = () => {
-      playCloudGermanAudio(spokenText, rate, onFinished);
+    utterance.onerror = (ev) => {
+      if (sessionId !== playbackSessionId || currentUtterance !== utterance) return;
+      currentUtterance = null;
+      if (ev.error === 'canceled' || ev.error === 'interrupted') return;
+      if (state.playStatus !== 'playing') return;
+      playCloudGermanAudio(spokenText, rate, onFinished, sessionId);
     };
     window.speechSynthesis.speak(utterance);
   } else {
-    playCloudGermanAudio(spokenText, rate, onFinished);
+    playCloudGermanAudio(spokenText, rate, onFinished, sessionId);
   }
 }
 
-function playCloudGermanAudio(spokenText: string, rate = 0.9, onFinished: (() => void) | null = null): void {
-  if (currentAudioPlayer) {
-    currentAudioPlayer.pause();
-    currentAudioPlayer = null;
-  }
+function playCloudGermanAudio(
+  spokenText: string,
+  rate = 0.9,
+  onFinished: (() => void) | null = null,
+  sessionId = playbackSessionId
+): void {
+  if (sessionId !== playbackSessionId) return;
+  clearActiveAudioElement();
   const audio = new Audio(`/api/tts?text=${encodeURIComponent(spokenText)}`);
   audio.playbackRate = rate < 0.8 ? 0.82 : 1.0;
   currentAudioPlayer = audio;
   audio.onended = () => {
+    if (sessionId !== playbackSessionId || currentAudioPlayer !== audio) return;
     currentAudioPlayer = null;
     if (typeof onFinished === 'function') onFinished();
   };
   audio.onerror = () => {
+    if (sessionId !== playbackSessionId || currentAudioPlayer !== audio) return;
     currentAudioPlayer = null;
     showToast(state.uiLang === 'de' ? 'Audio-Fehler' : '音频播放受阻，请点击重试');
     state.playStatus = 'idle';
     updatePlayButtonVisual();
   };
   audio.play().catch(() => {
+    if (sessionId !== playbackSessionId || currentAudioPlayer !== audio) return;
+    currentAudioPlayer = null;
     state.playStatus = 'idle';
     updatePlayButtonVisual();
   });
@@ -1375,12 +1450,19 @@ function playCloudGermanAudio(spokenText: string, rate = 0.9, onFinished: (() =>
 
 function speakText(text: string, rate = 0.9): void {
   stopAllAudioPlayback();
+  const sessionId = playbackSessionId;
   state.playStatus = 'playing';
   updatePlayButtonVisual();
-  speakGermanSegment(text, rate, () => {
-    state.playStatus = 'idle';
-    updatePlayButtonVisual();
-  });
+  speakGermanSegment(
+    text,
+    rate,
+    () => {
+      if (sessionId !== playbackSessionId) return;
+      state.playStatus = 'idle';
+      updatePlayButtonVisual();
+    },
+    sessionId
+  );
 }
 
 function speakFullPassage(): void {
@@ -1389,6 +1471,7 @@ function speakFullPassage(): void {
     return;
   }
   stopAllAudioPlayback();
+  const sessionId = playbackSessionId;
   const p = getCurrentPassage();
   if (!p || !Array.isArray(p.sentences) || p.sentences.length === 0) return;
 
@@ -1396,18 +1479,26 @@ function speakFullPassage(): void {
   activeQueueIndex = 0;
 
   const playNextFullSentence = (idx: number): void => {
-    if (idx >= activeSpeechQueue.length || state.playStatus !== 'playing') {
-      state.playStatus = 'idle';
-      updatePlayButtonVisual();
+    if (sessionId !== playbackSessionId || idx >= activeSpeechQueue.length || state.playStatus !== 'playing') {
+      if (sessionId === playbackSessionId) {
+        state.playStatus = 'idle';
+        updatePlayButtonVisual();
+      }
       return;
     }
     activeQueueIndex = idx;
-    speakGermanSegment(activeSpeechQueue[idx], 0.92, () => {
-      if (state.playStatus !== 'playing') return;
-      chunkTimer = setTimeout(() => {
-        playNextFullSentence(idx + 1);
-      }, 350);
-    });
+    speakGermanSegment(
+      activeSpeechQueue[idx],
+      0.92,
+      () => {
+        if (sessionId !== playbackSessionId || state.playStatus !== 'playing') return;
+        chunkTimer = setTimeout(() => {
+          if (sessionId !== playbackSessionId || state.playStatus !== 'playing') return;
+          playNextFullSentence(idx + 1);
+        }, 350);
+      },
+      sessionId
+    );
   };
 
   state.playStatus = 'playing';
@@ -1423,7 +1514,8 @@ function speakCheckSentence(): void {
   speakText(formatTextForDictation(sentence), state.speechRate);
 }
 
-function playQueueFrom(startIdx: number): void {
+function playQueueFrom(startIdx: number, sessionId = playbackSessionId): void {
+  if (sessionId !== playbackSessionId) return;
   const pill = byId('chunk-status-pill');
   if (startIdx >= activeSpeechQueue.length) {
     state.playStatus = 'idle';
@@ -1446,30 +1538,37 @@ function playQueueFrom(startIdx: number): void {
   }
 
   const spokenSegment = formatTextForDictation(activeSpeechQueue[startIdx]);
-  speakGermanSegment(spokenSegment, state.speechRate, () => {
-    if (state.playStatus !== 'playing') return;
-    activeQueueIndex++;
-    if (activeQueueIndex < activeSpeechQueue.length) {
-      chunkTimer = setTimeout(() => {
-        if (state.playStatus === 'playing') playQueueFrom(activeQueueIndex);
-      }, 1600);
-    } else {
-      state.playStatus = 'idle';
-      updatePlayButtonVisual();
-      pill?.classList.add('hidden');
-    }
-  });
+  speakGermanSegment(
+    spokenSegment,
+    state.speechRate,
+    () => {
+      if (sessionId !== playbackSessionId || state.playStatus !== 'playing') return;
+      activeQueueIndex++;
+      if (activeQueueIndex < activeSpeechQueue.length) {
+        chunkTimer = setTimeout(() => {
+          if (sessionId !== playbackSessionId || state.playStatus !== 'playing') return;
+          playQueueFrom(activeQueueIndex, sessionId);
+        }, 1600);
+      } else {
+        state.playStatus = 'idle';
+        updatePlayButtonVisual();
+        pill?.classList.add('hidden');
+      }
+    },
+    sessionId
+  );
 }
 
 function playCurrentSentence(): void {
   stopAllAudioPlayback();
+  const sessionId = playbackSessionId;
   const p = getCurrentPassage();
   if (!p) return;
   const sentence = p.sentences[state.currentSentenceIdx];
   if (!sentence) return;
   activeSpeechQueue = state.chunkMode ? splitSentenceIntoChunks(sentence) : [sentence];
   activeQueueIndex = 0;
-  playQueueFrom(0);
+  playQueueFrom(0, sessionId);
 }
 
 function setSpeechRate(rate: number): void {
@@ -1485,23 +1584,27 @@ function setSpeechRate(rate: number): void {
       btnNormal.className = 'px-4 py-2 rounded-lg text-xs font-semibold text-slate-500 transition';
     }
   }
-  restartCurrentSentence();
+  if (state.playStatus === 'playing') {
+    restartCurrentSentence();
+  } else {
+    stopAllAudioPlayback();
+  }
 }
 
 function prevSentence(): void {
   if (state.currentSentenceIdx > 0) {
+    stopAllAudioPlayback();
     state.currentSentenceIdx--;
     updateDictationUI();
-    playCurrentSentence();
   }
 }
 
 function nextSentence(): void {
   const total = getCurrentPassage().sentences.length;
   if (state.currentSentenceIdx < total - 1) {
+    stopAllAudioPlayback();
     state.currentSentenceIdx++;
     updateDictationUI();
-    playCurrentSentence();
   }
 }
 
@@ -1625,6 +1728,7 @@ function renderCheckSentence(): void {
 
 function prevCheckSentence(): void {
   if (state.checkSentenceIdx > 0) {
+    stopAllAudioPlayback();
     state.checkSentenceIdx--;
     renderCheckSentence();
   }
@@ -1633,6 +1737,7 @@ function prevCheckSentence(): void {
 function nextCheckSentence(): void {
   const total = getCurrentPassage().sentences.length;
   if (state.checkSentenceIdx < total - 1) {
+    stopAllAudioPlayback();
     state.checkSentenceIdx++;
     renderCheckSentence();
   }
