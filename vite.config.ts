@@ -27,6 +27,7 @@ export default defineConfig({
         dashboard: resolve(__dirname, 'dashboard.html'),
         challenge: resolve(__dirname, 'challenge.html'),
         countdown: resolve(__dirname, 'countdown.html'),
+        pomodoro: resolve(__dirname, 'pomodoro.html'),
         diktat: resolve(__dirname, 'diktat.html'),
         chinese: resolve(__dirname, 'chinese_adventure_diktat.html'),
         math: resolve(__dirname, 'math_adventure.html'),

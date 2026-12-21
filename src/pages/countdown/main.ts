@@ -97,7 +97,7 @@ const EMOJI_BANK: EmojiEntry[] = [
   { e: '🌍', cat: 'study', k: '地理世界 erde welt' },
   { e: '🔬', cat: 'study', k: '科学实验 wissenschaft' },
   { e: '💿', cat: 'study', k: '光盘音乐 dvd cd' },
-  { e: '🏮', cat: 'study', k: '中文课灯笼 chinesisch huade' },
+  { e: '🏮', cat: 'study', k: '中文课灯笼 chinesisch laterne' },
   { e: '✈️', cat: 'travel', k: '飞机旅行假期 flugzeug urlaub ferien reise' },
   { e: '🚀', cat: 'travel', k: '火箭太空 rakete weltraum apollo' },
   { e: '🚄', cat: 'travel', k: '火车高铁 zug bahn' },
@@ -278,20 +278,7 @@ function getDefaultItems(): CountdownItem[] {
   const christmas = new Date(new Date().getFullYear(), 11, 24, 18, 0, 0, 0);
   if (christmas.getTime() < now) christmas.setFullYear(christmas.getFullYear() + 1);
 
-  const weekend = new Date(now + 2 * 86400000);
-  weekend.setHours(10, 0, 0, 0);
-
   return [
-    {
-      id: 'cd_default_1',
-      icon: '🏮',
-      title: 'Huade Chinesische Unterrichten / 华德中文课',
-      targetTs: weekend.getTime(),
-      createdAt: now - 2 * 86400000,
-      repeat: 'weekly',
-      allDay: false,
-      doneMsg: 'COMPLETED · 🏮 上课时间到啦！',
-    },
     {
       id: 'cd_default_2',
       icon: '🎄',
@@ -399,7 +386,7 @@ function applyThemeAndI18n(): void {
 
   setText('ui-lbl-name', de ? 'Event Name & Symbol' : '事件图标与名称');
   const titleInput = byId<HTMLInputElement>('inp-title');
-  if (titleInput) titleInput.placeholder = de ? 'Event Name...' : '例如：Huade 中文课 / 暑假大旅行';
+  if (titleInput) titleInput.placeholder = de ? 'Event Name...' : '例如：暑假大旅行 / 生日派对';
   setText('ui-lbl-date', de ? 'Datum & Uhrzeit (Lokal)' : '目标日期与时间（本地时区）');
   setText('ui-lbl-allday', de ? 'Ganztägig (00:00)' : 'All-day / 全天 (00:00)');
   setText('ui-lbl-repeat', de ? 'Wiederholung' : '循环周期');

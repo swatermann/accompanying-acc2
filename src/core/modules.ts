@@ -43,6 +43,17 @@ const modules: GrowthModule[] = [
     accentClass: 'from-amber-500/20 to-orange-500/20 border-amber-400/40 text-amber-200',
   },
   {
+    id: 'pomodoro',
+    icon: '🍅',
+    badge: 'NEW',
+    isNew: true,
+    title: { zh: '番茄专注时钟', de: 'Pomodoro Fokus-Timer' },
+    desc: { zh: '专注学习与休息倒计时 · 今日番茄统计', de: 'Fokus- & Pausen-Timer mit Tagesbilanz' },
+    url: '/pomodoro.html',
+    status: 'ready',
+    accentClass: 'from-rose-500/20 to-amber-500/20 border-rose-400/40 text-rose-100',
+  },
+  {
     id: 'english',
     icon: '📖',
     badge: '即将上线',

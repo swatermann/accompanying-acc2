@@ -55,8 +55,8 @@
    - `ADMIN_SECRET`：管理员后台 `/api/admin` 登录密钥
    - `ADMIN_EMAIL`：接收新家庭空间申请通知的管理员邮箱
    - `RESEND_API_KEY`：Resend 邮件服务 API Key
-   - `SENDER_EMAIL`：已验证发件人，例如 `Accompanying <noreply@acc2.hushome.de>`
-5. **绑定自定义域名**：在 **Worker → Settings → Domains & Routes → Add → Custom domain** 中添加 `acc2.hushome.de`。
+   - `SENDER_EMAIL`：已验证发件人，例如 `Accompanying <noreply@example.com>`
+5. **绑定自定义域名**：在 **Worker → Settings → Domains & Routes → Add → Custom domain** 中添加 `app.example.com`。
 
 ### 6. 本地开发与验证
 ```bash
@@ -115,8 +115,8 @@ Das System benötigt **keinen kostenpflichtigen KI-API-Key auf dem Server** (kei
    - `ADMIN_SECRET`: Passwort für `/api/admin`
    - `ADMIN_EMAIL`: E-Mail-Adresse für neue Raum-Anfragen
    - `RESEND_API_KEY`: API-Schlüssel für den E-Mail-Versand über Resend
-   - `SENDER_EMAIL`: Verifizierter Absender, z. B. `Accompanying <noreply@acc2.hushome.de>`
-5. **Custom Domain einrichten**: Unter **Worker → Settings → Domains & Routes → Add → Custom domain** z. B. `acc2.hushome.de` hinzufügen.
+   - `SENDER_EMAIL`: Verifizierter Absender, z. B. `Accompanying <noreply@example.com>`
+5. **Custom Domain einrichten**: Unter **Worker → Settings → Domains & Routes → Add → Custom domain** z. B. `app.example.com` hinzufügen.
 
 ### 6. Lokale Entwicklung
 ```bash
@@ -185,8 +185,8 @@ No server-side paid AI API keys are required (no `GEMINI_API_KEY`). Every learni
    - `ADMIN_SECRET`: Strong random admin password for `/api/admin`
    - `ADMIN_EMAIL`: Admin email receiving new room approval requests
    - `RESEND_API_KEY`: Resend API key for room approval emails
-   - `SENDER_EMAIL`: Verified sender, e.g. `Accompanying <noreply@acc2.hushome.de>`
-5. **Bind Custom Domain**: In **Worker → Settings → Domains & Routes → Add → Custom domain**, add `acc2.hushome.de`.
+   - `SENDER_EMAIL`: Verified sender, e.g. `Accompanying <noreply@example.com>`
+5. **Bind Custom Domain**: In **Worker → Settings → Domains & Routes → Add → Custom domain**, add `app.example.com`.
 
 ### 7. Local Development
 ```bash

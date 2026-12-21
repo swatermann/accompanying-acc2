@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#1a1638" />
+  <link rel="manifest" href="/manifest.json" />
+  <title>Accompanying · 番茄专注时钟</title>
+</head>
+<body class="accompanying-shell pb-16 overflow-x-hidden">
+  <div id="toast-container" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-[120] flex flex-col-reverse items-center gap-2 w-[92%] max-w-md pointer-events-none"></div>
+
+  <div class="max-w-xl mx-auto px-3 sm:px-4 pt-3 space-y-4">
+    <header class="glass-card rounded-2xl p-3 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2 min-w-0">
+        <a href="/index.html" class="pill-surface px-3 py-2 rounded-xl text-xs font-extrabold text-amber-300 hover:bg-white/10 transition shrink-0">
+          ← <span id="ui-back-home">看板</span>
+        </a>
+        <div id="header-emblem" class="w-9 h-9 rounded-xl bg-gradient-to-br from-rose-500 to-amber-500 flex items-center justify-center text-lg shadow-md shrink-0">🍅</div>
+        <div class="min-w-0">
+          <h1 id="ui-page-title" class="font-extrabold text-sm sm:text-base text-white truncate">番茄专注时钟</h1>
+          <p id="ui-page-sub" class="text-[11px] text-slate-300 truncate">专注学习 · 劳逸结合 · 护眼倒计时</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button type="button" id="btn-toggle-sound" class="pill-surface hover:border-emerald-400/60 active:scale-95 transition px-2.5 py-1.5 rounded-xl text-xs font-bold text-emerald-300">
+          <span id="sound-icon">🔊</span>
+        </button>
+        <button type="button" id="btn-toggle-lang" class="pill-surface hover:border-sky-400/60 active:scale-95 transition px-2.5 py-1.5 rounded-xl text-xs font-bold text-sky-300">
+          <span id="ui-lang-btn">DE</span>
+        </button>
+      </div>
+    </header>
+
+    <section class="glass-card rounded-2xl p-2 flex gap-1.5">
+      <button type="button" id="btn-mode-focus" class="flex-1 py-2.5 rounded-xl text-xs sm:text-sm font-black bg-gradient-to-r from-rose-500 to-amber-500 text-white shadow transition">
+        🍅 <span id="ui-mode-focus">专注模式</span>
+      </button>
+      <button type="button" id="btn-mode-break" class="flex-1 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-slate-300 hover:text-white transition">
+        🌿 <span id="ui-mode-break">休息一下</span>
+      </button>
+    </section>
+
+    <main class="glass-card rounded-3xl p-6 flex flex-col items-center gap-5">
+      <div class="w-full">
+        <input id="inp-task-label" type="text" maxlength="40" placeholder="正在专注什么？（如：数学作业 / 德语阅读）" class="w-full text-center px-3.5 py-2 rounded-xl bg-slate-950/70 border border-white/10 text-xs sm:text-sm font-bold text-white placeholder:text-slate-400 focus:outline-none focus:border-amber-400" />
+      </div>
+
+      <div class="relative w-60 h-60 sm:w-64 sm:h-64 flex items-center justify-center">
+        <svg class="w-full h-full -rotate-90" viewBox="0 0 220 220" aria-hidden="true">
+          <circle cx="110" cy="110" r="96" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="12" />
+          <circle id="pomo-ring" cx="110" cy="110" r="96" fill="none" stroke="#fb7185" stroke-width="12" stroke-linecap="round" stroke-dasharray="603.19" stroke-dashoffset="0" class="transition-all duration-300" />
+        </svg>
+        <div class="absolute inset-0 flex flex-col items-center justify-center text-center">
+          <div id="pomo-phase-badge" class="text-[11px] font-extrabold uppercase tracking-wider text-rose-300 mb-1">FOCUS</div>
+          <div id="pomo-time-display" class="text-5xl sm:text-6xl font-black font-mono text-white tracking-tight">25:00</div>
+          <div id="pomo-status-text" class="text-xs text-slate-300 mt-1.5">准备开始</div>
+        </div>
+      </div>
+
+      <div id="preset-minutes" class="flex flex-wrap justify-center gap-2"></div>
+
+      <div class="flex items-center gap-3 w-full max-w-xs">
+        <button type="button" id="btn-pomo-start" class="flex-[2] py-3.5 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 font-black text-sm sm:text-base shadow-lg active:scale-95 transition">
+          ▶ <span id="ui-btn-start">开始专注</span>
+        </button>
+        <button type="button" id="btn-pomo-reset" class="flex-1 py-3.5 rounded-2xl bg-white/10 hover:bg-white/20 text-slate-200 font-bold text-xs sm:text-sm active:scale-95 transition">
+          ↺ <span id="ui-btn-reset">重置</span>
+        </button>
+      </div>
+    </main>
+
+    <section class="glass-card rounded-2xl p-4 flex items-center justify-between gap-3">
+      <div>
+        <div id="ui-today-title" class="text-xs font-bold text-amber-300">🍅 今日番茄收获</div>
+        <div id="ui-today-sub" class="text-[11px] text-slate-300 mt-0.5">每完成一个专注周期自动累计</div>
+      </div>
+      <div class="flex items-center gap-4 text-right">
+        <div>
+          <div id="stat-today-count" class="text-2xl font-black text-white leading-none">0</div>
+          <div id="ui-stat-count-lbl" class="text-[10px] text-slate-400 mt-1">个番茄</div>
+        </div>
+        <div class="h-8 w-px bg-white/10"></div>
+        <div>
+          <div id="stat-today-mins" class="text-2xl font-black text-emerald-300 leading-none">0</div>
+          <div id="ui-stat-mins-lbl" class="text-[10px] text-slate-400 mt-1">分钟</div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script type="module" src="/src/pages/pomodoro/main.ts"></script>
+</body>
+</html>

@@ -5,4 +5,4 @@
 ADMIN_SECRET=change-me-to-a-strong-random-secret
 ADMIN_EMAIL=admin@example.com
 RESEND_API_KEY=re_your_resend_api_key
-SENDER_EMAIL=Accompanying System <noreply@acc2.hushome.de>
+SENDER_EMAIL=Accompanying System <noreply@example.com>
