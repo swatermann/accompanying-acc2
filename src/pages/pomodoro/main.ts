@@ -91,6 +91,37 @@ let recentLogs: PomodoroRecentEntry[] = [];
 let pendingFailModal = false;
 let currentBalance = 0;
 let draggingDial = false;
+const HIDDEN_GRACE_MS = 15000;
+let hiddenSinceTs = 0;
+let hiddenGraceTimer: ReturnType<typeof setTimeout> | null = null;
+let wakeLockSentinel: { release: () => Promise<void> } | null = null;
+
+function clearHiddenGrace(): void {
+  hiddenSinceTs = 0;
+  if (hiddenGraceTimer) {
+    clearTimeout(hiddenGraceTimer);
+    hiddenGraceTimer = null;
+  }
+}
+
+async function requestWakeLock(): Promise<void> {
+  try {
+    const nav = navigator as Navigator & {
+      wakeLock?: { request: (type: 'screen') => Promise<{ release: () => Promise<void> }> };
+    };
+    if (!nav.wakeLock || wakeLockSentinel) return;
+    wakeLockSentinel = await nav.wakeLock.request('screen');
+  } catch {
+    // Wake Lock not supported or rejected
+  }
+}
+
+function releaseWakeLock(): void {
+  if (!wakeLockSentinel) return;
+  const sentinel = wakeLockSentinel;
+  wakeLockSentinel = null;
+  void sentinel.release().catch(() => {});
+}
 
 function todayKey(): string {
   const d = new Date();
@@ -531,6 +562,8 @@ function stopTick(): void {
     clearInterval(tickTimer);
     tickTimer = null;
   }
+  clearHiddenGrace();
+  releaseWakeLock();
   running = false;
 }
 
@@ -711,8 +744,10 @@ function toggleStartPause(): void {
     remainingSeconds = totalSeconds;
   }
   failPenaltyTriggered = false;
+  clearHiddenGrace();
   running = true;
   endTimestamp = Date.now() + remainingSeconds * 1000;
+  void requestWakeLock();
   playStartSound();
   pulseTimeDisplay();
   renderTimerVisual();
@@ -837,21 +872,32 @@ async function init(): Promise<void> {
   });
 
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden && mode === 'focus' && running) {
-      triggerFocusFailure('tab_hidden');
-    } else if (!document.hidden) {
-      checkPendingFailOnReturn();
-    }
-  });
-
-  window.addEventListener('blur', () => {
-    if (mode === 'focus' && running) {
-      setTimeout(() => {
-        if (!document.hasFocus() && mode === 'focus' && running) {
-          triggerFocusFailure('window_blur');
+    if (document.hidden) {
+      if (running && isRewardEligibleSession()) {
+        if (!hiddenSinceTs) hiddenSinceTs = Date.now();
+        if (!hiddenGraceTimer) {
+          hiddenGraceTimer = setTimeout(() => {
+            hiddenGraceTimer = null;
+            if (document.hidden && running && isRewardEligibleSession()) {
+              triggerFocusFailure('tab_hidden');
+            }
+          }, HIDDEN_GRACE_MS);
         }
-      }, 150);
+      }
+      return;
     }
+
+    // Returned to foreground
+    const elapsedHidden = hiddenSinceTs > 0 ? Date.now() - hiddenSinceTs : 0;
+    clearHiddenGrace();
+    if (running && isRewardEligibleSession() && elapsedHidden >= HIDDEN_GRACE_MS) {
+      triggerFocusFailure('tab_hidden');
+      return;
+    }
+    if (running) {
+      void requestWakeLock();
+    }
+    checkPendingFailOnReturn();
   });
 
   window.addEventListener('focus', () => {
@@ -859,13 +905,13 @@ async function init(): Promise<void> {
   });
 
   window.addEventListener('pagehide', () => {
-    if (mode === 'focus' && running) {
+    if (running && isRewardEligibleSession()) {
       triggerFocusFailure('page_hide');
     }
   });
 
   window.addEventListener('beforeunload', (e) => {
-    if (mode === 'focus' && running) {
+    if (running && isRewardEligibleSession()) {
       triggerFocusFailure('page_leave');
       e.preventDefault();
       e.returnValue = '';
