@@ -95,6 +95,8 @@ const HIDDEN_GRACE_MS = 15000;
 let hiddenSinceTs = 0;
 let hiddenGraceTimer: ReturnType<typeof setTimeout> | null = null;
 let wakeLockSentinel: { release: () => Promise<void> } | null = null;
+let keepAwakeVideo: HTMLVideoElement | null = null;
+let keepAwakeCanvasTimer: ReturnType<typeof setInterval> | null = null;
 
 function clearHiddenGrace(): void {
   hiddenSinceTs = 0;
@@ -104,7 +106,65 @@ function clearHiddenGrace(): void {
   }
 }
 
+function startVideoKeepAwake(): void {
+  try {
+    if (!keepAwakeVideo) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 2;
+      canvas.height = 2;
+      const ctx = canvas.getContext('2d');
+      let tick = 0;
+      const drawFrame = () => {
+        if (!ctx) return;
+        tick = (tick + 1) % 2;
+        ctx.fillStyle = tick ? '#000000' : '#010101';
+        ctx.fillRect(0, 0, 2, 2);
+      };
+      drawFrame();
+
+      const stream = typeof canvas.captureStream === 'function' ? canvas.captureStream(1) : null;
+      if (!stream) return;
+
+      const video = document.createElement('video');
+      video.muted = true;
+      video.loop = true;
+      video.playsInline = true;
+      video.setAttribute('playsinline', '');
+      video.setAttribute('webkit-playsinline', '');
+      video.style.cssText = 'position:fixed;width:1px;height:1px;opacity:0.001;pointer-events:none;bottom:0;right:0;z-index:-1;';
+      video.srcObject = stream;
+      document.body.appendChild(video);
+      keepAwakeVideo = video;
+      keepAwakeCanvasTimer = setInterval(drawFrame, 1000);
+    }
+    void keepAwakeVideo.play().catch(() => {});
+  } catch {
+    // Ignore if canvas.captureStream or autoplay is unavailable
+  }
+}
+
+function stopVideoKeepAwake(): void {
+  if (keepAwakeCanvasTimer) {
+    clearInterval(keepAwakeCanvasTimer);
+    keepAwakeCanvasTimer = null;
+  }
+  if (keepAwakeVideo) {
+    try {
+      keepAwakeVideo.pause();
+      const stream = keepAwakeVideo.srcObject as MediaStream | null;
+      stream?.getTracks().forEach((t) => t.stop());
+      keepAwakeVideo.srcObject = null;
+      keepAwakeVideo.remove();
+    } catch {
+      // ignore
+    }
+    keepAwakeVideo = null;
+  }
+}
+
 async function requestWakeLock(): Promise<void> {
+  // Start hidden looping video stream immediately inside user-gesture context (works even when Wake Lock API is blocked in iframes/iOS)
+  startVideoKeepAwake();
   try {
     const nav = navigator as Navigator & {
       wakeLock?: { request: (type: 'screen') => Promise<{ release: () => Promise<void> }> };
@@ -112,11 +172,12 @@ async function requestWakeLock(): Promise<void> {
     if (!nav.wakeLock || wakeLockSentinel) return;
     wakeLockSentinel = await nav.wakeLock.request('screen');
   } catch {
-    // Wake Lock not supported or rejected
+    // Wake Lock not supported or rejected; video keep-awake remains active
   }
 }
 
 function releaseWakeLock(): void {
+  stopVideoKeepAwake();
   if (!wakeLockSentinel) return;
   const sentinel = wakeLockSentinel;
   wakeLockSentinel = null;
@@ -230,7 +291,7 @@ function pulseTimeDisplay(): void {
   el.classList.add('pomo-pop');
 }
 
-function playChime(): void {
+function playChime(extended = false): void {
   if (!isSoundEnabled()) return;
   try {
     if (!audioCtx) {
@@ -242,20 +303,30 @@ function playChime(): void {
     }
     if (audioCtx.state === 'suspended') void audioCtx.resume();
     const now = audioCtx.currentTime;
-    const notes = [523.25, 659.25, 783.99, 1046.5];
-    notes.forEach((freq, i) => {
-      if (!audioCtx) return;
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(freq, now + i * 0.11);
-      gain.gain.setValueAtTime(0.16, now + i * 0.11);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.11 + 0.45);
-      osc.connect(gain);
-      gain.connect(audioCtx.destination);
-      osc.start(now + i * 0.11);
-      osc.stop(now + i * 0.11 + 0.46);
-    });
+    const phrase = [523.25, 659.25, 783.99, 1046.5];
+    const repeats = extended ? 3 : 1;
+    const phraseGap = 1.25;
+
+    for (let r = 0; r < repeats; r++) {
+      const base = now + r * phraseGap;
+      phrase.forEach((freq, i) => {
+        if (!audioCtx) return;
+        const start = base + i * 0.14;
+        const isLastNote = r === repeats - 1 && i === phrase.length - 1;
+        const dur = isLastNote ? 1.4 : 0.55;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, start);
+        gain.gain.setValueAtTime(0.001, start);
+        gain.gain.linearRampToValueAtTime(extended ? 0.22 : 0.16, start + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, start + dur);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(start);
+        osc.stop(start + dur + 0.03);
+      });
+    }
   } catch {
     // ignore audio block
   }
@@ -690,7 +761,7 @@ function finishCycle(): void {
   stopTick();
   remainingSeconds = 0;
   failPenaltyTriggered = false;
-  playChime();
+  playChime(true);
   const de = lang === 'de';
   if (mode === 'focus') {
     const today = todayKey();
