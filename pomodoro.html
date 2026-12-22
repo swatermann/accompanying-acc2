@@ -141,6 +141,19 @@
     </section>
   </div>
 
+  <div id="pomo-alarm-modal" class="hidden fixed inset-0 z-[135] bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="glass-card rounded-3xl max-w-sm w-full p-6 border-2 border-amber-400/70 shadow-2xl space-y-5 text-center">
+      <div class="text-6xl animate-bounce">🔔</div>
+      <div class="space-y-1.5">
+        <h2 id="ui-alarm-modal-title" class="text-xl font-black text-amber-300">时间到啦！</h2>
+        <p id="ui-alarm-modal-desc" class="text-sm text-slate-100 leading-relaxed">专注周期已完成，点击下方按钮关闭铃声。</p>
+      </div>
+      <button type="button" id="btn-stop-alarm" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-rose-500 via-amber-400 to-orange-500 text-slate-950 font-black text-base shadow-lg active:scale-95 transition">
+        🔕 <span id="ui-alarm-stop-btn">停止铃声</span>
+      </button>
+    </div>
+  </div>
+
   <div id="pomo-fail-modal" class="hidden fixed inset-0 z-[130] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="glass-card rounded-3xl max-w-sm w-full p-5 border border-rose-400/40 space-y-4 text-center">
       <div class="text-4xl">💥</div>

@@ -184,6 +184,187 @@ function releaseWakeLock(): void {
   void sentinel.release().catch(() => {});
 }
 
+let alarmRinging = false;
+let alarmInterval: ReturnType<typeof setInterval> | null = null;
+let alarmAudioEl: HTMLAudioElement | null = null;
+let alarmAudioUrl: string | null = null;
+
+function buildAlarmWavUrl(): string {
+  if (alarmAudioUrl) return alarmAudioUrl;
+  const sampleRate = 22050;
+  const durationSec = 1.6;
+  const numSamples = Math.floor(sampleRate * durationSec);
+  const buffer = new ArrayBuffer(44 + numSamples * 2);
+  const view = new DataView(buffer);
+  const writeStr = (offset: number, s: string) => {
+    for (let i = 0; i < s.length; i++) view.setUint8(offset + i, s.charCodeAt(i));
+  };
+  writeStr(0, 'RIFF');
+  view.setUint32(4, 36 + numSamples * 2, true);
+  writeStr(8, 'WAVE');
+  writeStr(12, 'fmt ');
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true);
+  view.setUint16(22, 1, true);
+  view.setUint32(24, sampleRate, true);
+  view.setUint32(28, sampleRate * 2, true);
+  view.setUint16(32, 2, true);
+  view.setUint16(34, 16, true);
+  writeStr(36, 'data');
+  view.setUint32(40, numSamples * 2, true);
+
+  const notes = [
+    { freq: 587.33, start: 0.0, end: 0.22 },
+    { freq: 739.99, start: 0.24, end: 0.46 },
+    { freq: 880.0, start: 0.48, end: 0.72 },
+    { freq: 1174.66, start: 0.74, end: 1.25 },
+  ];
+
+  for (let i = 0; i < numSamples; i++) {
+    const t = i / sampleRate;
+    let sample = 0;
+    for (const n of notes) {
+      if (t >= n.start && t <= n.end) {
+        const localT = t - n.start;
+        const len = n.end - n.start;
+        const env = Math.min(1, localT / 0.015) * Math.max(0, 1 - localT / len);
+        sample += (Math.sin(2 * Math.PI * n.freq * t) * 0.7 + Math.sin(2 * Math.PI * n.freq * 2 * t) * 0.25) * env;
+      }
+    }
+    const clamped = Math.max(-1, Math.min(1, sample * 0.85));
+    view.setInt16(44 + i * 2, Math.round(clamped * 32767), true);
+  }
+  const blob = new Blob([buffer], { type: 'audio/wav' });
+  alarmAudioUrl = URL.createObjectURL(blob);
+  return alarmAudioUrl;
+}
+
+function unlockAlarmAudio(): void {
+  try {
+    ensureAudioCtx();
+    if (!alarmAudioEl) {
+      const el = document.createElement('audio');
+      el.src = buildAlarmWavUrl();
+      el.loop = true;
+      el.preload = 'auto';
+      el.setAttribute('playsinline', '');
+      alarmAudioEl = el;
+    }
+    alarmAudioEl.muted = true;
+    void alarmAudioEl
+      .play()
+      .then(() => {
+        if (!alarmRinging && alarmAudioEl) {
+          alarmAudioEl.pause();
+          alarmAudioEl.currentTime = 0;
+          alarmAudioEl.muted = false;
+        }
+      })
+      .catch(() => {
+        if (alarmAudioEl) alarmAudioEl.muted = false;
+      });
+  } catch {
+    // ignore
+  }
+}
+
+function renderAlarmModal(): void {
+  const modal = byId('pomo-alarm-modal');
+  if (!modal) return;
+  modal.classList.toggle('hidden', !alarmRinging);
+  const de = lang === 'de';
+  setText(
+    'ui-alarm-modal-title',
+    mode === 'focus'
+      ? de
+        ? '🎉 Fokuszeit geschafft!'
+        : '🎉 专注时间到啦！'
+      : de
+        ? '🌿 Pause vorbei!'
+        : '🌿 休息时间结束啦！'
+  );
+  setText(
+    'ui-alarm-modal-desc',
+    mode === 'focus'
+      ? de
+        ? `Super! ${selectedMinutes} Min Fokus beendet. Tippe unten, um den Alarm zu stoppen.`
+        : `太棒了！已完成 ${selectedMinutes} 分钟专注，点击下方按钮关闭铃声。`
+      : de
+        ? 'Bereit für die nächste Runde! Tippe unten, um den Alarm zu stoppen.'
+        : '休息结束，准备好开始下一轮专注了吗？点击下方按钮关闭铃声。'
+  );
+  setText('ui-alarm-stop-btn', de ? 'Alarm stoppen' : '停止铃声');
+}
+
+function startContinuousAlarm(): void {
+  alarmRinging = true;
+  renderAlarmModal();
+  if (!isSoundEnabled()) return;
+
+  // 1. HTML5 Audio loop (loud & reliable on mobile/tablet/iframe)
+  try {
+    if (!alarmAudioEl) {
+      const el = document.createElement('audio');
+      el.src = buildAlarmWavUrl();
+      el.loop = true;
+      el.preload = 'auto';
+      alarmAudioEl = el;
+    }
+    alarmAudioEl.muted = false;
+    alarmAudioEl.volume = 1.0;
+    alarmAudioEl.currentTime = 0;
+    void alarmAudioEl.play().catch(() => {});
+  } catch {
+    // fallback to WebAudio interval
+  }
+
+  // 2. Web Audio API looping backup + vibration
+  playChime(true);
+  if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+    try {
+      navigator.vibrate([300, 150, 300, 150, 400]);
+    } catch {
+      // ignore
+    }
+  }
+  if (alarmInterval) clearInterval(alarmInterval);
+  alarmInterval = setInterval(() => {
+    if (!alarmRinging || !isSoundEnabled()) return;
+    playChime(false);
+    if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+      try {
+        navigator.vibrate([250, 150, 250]);
+      } catch {
+        // ignore
+      }
+    }
+  }, 1800);
+}
+
+function stopContinuousAlarm(): void {
+  alarmRinging = false;
+  if (alarmInterval) {
+    clearInterval(alarmInterval);
+    alarmInterval = null;
+  }
+  if (alarmAudioEl) {
+    try {
+      alarmAudioEl.pause();
+      alarmAudioEl.currentTime = 0;
+    } catch {
+      // ignore
+    }
+  }
+  if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+    try {
+      navigator.vibrate(0);
+    } catch {
+      // ignore
+    }
+  }
+  renderAlarmModal();
+}
+
 function todayKey(): string {
   const d = new Date();
   const y = d.getFullYear();
@@ -702,6 +883,7 @@ function triggerFocusFailure(reason: string): void {
 }
 
 function setMode(nextMode: PomoMode): void {
+  stopContinuousAlarm();
   if (mode === 'focus' && running && nextMode !== 'focus') {
     triggerFocusFailure('mode_switch');
   }
@@ -761,7 +943,7 @@ function finishCycle(): void {
   stopTick();
   remainingSeconds = 0;
   failPenaltyTriggered = false;
-  playChime(true);
+  startContinuousAlarm();
   const de = lang === 'de';
   if (mode === 'focus') {
     const today = todayKey();
@@ -814,10 +996,12 @@ function toggleStartPause(): void {
   if (remainingSeconds <= 0) {
     remainingSeconds = totalSeconds;
   }
+  stopContinuousAlarm();
   failPenaltyTriggered = false;
   clearHiddenGrace();
   running = true;
   endTimestamp = Date.now() + remainingSeconds * 1000;
+  unlockAlarmAudio();
   void requestWakeLock();
   playStartSound();
   pulseTimeDisplay();
@@ -835,6 +1019,7 @@ function toggleStartPause(): void {
 }
 
 function resetTimer(): void {
+  stopContinuousAlarm();
   if (mode === 'focus' && running) {
     triggerFocusFailure('reset');
   }
@@ -916,6 +1101,7 @@ async function init(): Promise<void> {
   byId('btn-mode-break')?.addEventListener('click', () => setMode('break'));
   byId('btn-pomo-start')?.addEventListener('click', toggleStartPause);
   byId('btn-pomo-reset')?.addEventListener('click', resetTimer);
+  byId('btn-stop-alarm')?.addEventListener('click', () => stopContinuousAlarm());
   byId('btn-close-fail-modal')?.addEventListener('click', () => {
     pendingFailModal = false;
     renderFailLogsModal();
@@ -929,6 +1115,7 @@ async function init(): Promise<void> {
     const next = !isSoundEnabled();
     setSoundEnabled(next);
     setText('sound-icon', next ? '🔊' : '🔇');
+    if (!next) stopContinuousAlarm();
     if (next) playChime();
   });
   byId('pomo-quick-tags')?.addEventListener('click', (ev) => {
