@@ -1021,11 +1021,79 @@ function speakStory(): void {
   speakChineseSlow(activeBatch.story || '', 0.85);
 }
 
+let cachedMandarinVoice: SpeechSynthesisVoice | null = null;
+
+function isCantoneseVoice(v: SpeechSynthesisVoice): boolean {
+  const lang = (v.lang || '').toLowerCase().replace('_', '-');
+  const name = (v.name || '').toLowerCase();
+  return (
+    lang.includes('zh-hk') ||
+    lang.includes('yue') ||
+    name.includes('cantonese') ||
+    name.includes('hong kong') ||
+    name.includes('sinji') ||
+    name.includes('sin-ji') ||
+    name.includes('粤')
+  );
+}
+
+function pickMandarinVoice(): SpeechSynthesisVoice | null {
+  if (!('speechSynthesis' in window)) return null;
+  const voices = window.speechSynthesis.getVoices() || [];
+  if (!voices.length) return cachedMandarinVoice;
+
+  const nonCantonese = voices.filter((v) => !isCantoneseVoice(v));
+  const normLang = (v: SpeechSynthesisVoice) => (v.lang || '').toLowerCase().replace('_', '-');
+
+  // 1. Prefer zh-CN / zh-Hans Mainland Mandarin voices (especially iOS Tingting / Ting-Ting)
+  const cnVoices = nonCantonese.filter((v) => {
+    const l = normLang(v);
+    return l === 'zh-cn' || l.startsWith('zh-cn-') || l.startsWith('zh-hans');
+  });
+  if (cnVoices.length) {
+    const preferred = cnVoices.find((v) => /ting.?ting|yu.?shu|li.?mu|xiaoxiao|yunxi|putonghua|mandarin/i.test(v.name || ''));
+    cachedMandarinVoice = preferred || cnVoices.find((v) => v.localService) || cnVoices[0];
+    return cachedMandarinVoice;
+  }
+
+  // 2. Fallback to zh-TW / zh-Hant Mandarin (still never Cantonese)
+  const twVoices = nonCantonese.filter((v) => {
+    const l = normLang(v);
+    return l === 'zh-tw' || l.startsWith('zh-tw-') || l.startsWith('zh-hant');
+  });
+  if (twVoices.length) {
+    cachedMandarinVoice = twVoices.find((v) => v.localService) || twVoices[0];
+    return cachedMandarinVoice;
+  }
+
+  // 3. Any other non-Cantonese zh voice
+  const anyZh = nonCantonese.find((v) => normLang(v).startsWith('zh'));
+  if (anyZh) {
+    cachedMandarinVoice = anyZh;
+    return cachedMandarinVoice;
+  }
+  return null;
+}
+
+if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+  window.speechSynthesis.addEventListener?.('voiceschanged', () => {
+    cachedMandarinVoice = null;
+    pickMandarinVoice();
+  });
+  pickMandarinVoice();
+}
+
 function speakChineseSlow(text: string, rate = 0.72): void {
   if (!text || !('speechSynthesis' in window)) return;
   window.speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(text);
-  u.lang = 'zh-CN';
+  const voice = pickMandarinVoice();
+  if (voice) {
+    u.voice = voice;
+    u.lang = voice.lang || 'zh-CN';
+  } else {
+    u.lang = 'zh-CN';
+  }
   u.rate = rate;
   window.speechSynthesis.speak(u);
 }
